@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0b1016">
 <title>Ajo AR</title>
+<meta name="description" content="Ajonavigointi satelliittikartalla: 3D AR-nuolet mutkissa, highscore perillä ja ghost-uudelleenajo.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
@@ -23,16 +24,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cy);outline-off
 
 /* Näkymät */
 #views{position:absolute;inset:0;display:flex;flex-direction:column}
-#arWrap{position:relative;flex:0 0 50%;overflow:hidden;background:#111;display:none}
-#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#ar{position:absolute;inset:0;width:100%;height:100%;display:block}
-#arMsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mut);font-weight:600}
 #mapWrap{position:relative;flex:1 1 auto}
 #map{position:absolute;inset:0}
-body.driving #arWrap{display:block}
-#views.ar #arWrap{flex:1 1 auto}
-#views.ar #mapWrap{position:absolute;right:12px;bottom:calc(96px + var(--sab));width:136px;height:176px;border-radius:20px;overflow:hidden;border:2px solid rgba(255,255,255,.55);z-index:3;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-#views.map #arWrap{display:none}
 .maplibregl-ctrl-attrib{font-size:10px}
 body.driving .maplibregl-ctrl-bottom-right{display:none}
 
@@ -93,9 +86,6 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 .ib{flex:none;width:56px}
 .ib svg{width:24px;height:24px}
 #stopB{background:rgba(220,40,55,.9)}
-#views.ar #calib{bottom:auto;top:calc(130px + var(--sat))}
-#calib{position:absolute;z-index:4;left:12px;bottom:12px;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.5);font-size:12px;font-weight:700;color:#fff}
-
 /* Overlayt */
 .ov{position:absolute;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #result{background:linear-gradient(#0a0f1f,#1a0b33)}
@@ -151,13 +141,7 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 </head>
 <body>
 <div id="app">
-  <div id="views" class="split">
-    <div id="arWrap">
-      <video id="video" playsinline muted autoplay></video>
-      <canvas id="ar"></canvas>
-      <div id="arMsg" hidden></div>
-      <div id="calib" hidden></div>
-    </div>
+  <div id="views">
     <div id="mapWrap"><div id="map"></div></div>
   </div>
 
@@ -197,7 +181,6 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
 // ================= Apufunktiot =================
@@ -232,7 +215,7 @@ let compass = null;       // laitteen kompassisuunta
 let dest = null;          // {name, sub, pos}
 let route = null;         // reittimalli
 let nav = null;           // ajon tila
-let mode = 'split';
+let mode = 'd3';
 let voiceOn = true;
 let follow = true;
 
@@ -265,7 +248,14 @@ map.on('load', () => {
   map.addLayer({ id: 'routeCase', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#003a66', 'line-width': 13, 'line-opacity': .7 } });
   map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2aa8ff', 'line-width': 8 } });
   map.addLayer({ id: 'turn', type: 'line', source: 'turn', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffd21f', 'line-width': 11 } });
+  // AR-nuolet: 3D-muodot satelliittikuvan päällä
+  map.addSource('arrows', { type: 'geojson', data: emptyFC });
+  map.addSource('ghost3d', { type: 'geojson', data: emptyFC });
+  map.addLayer({ id: 'arrowShadow', type: 'fill', source: 'arrows', filter: ['==', ['get', 'k'], 'shadow'], paint: { 'fill-color': '#000', 'fill-opacity': .32 } });
+  map.addLayer({ id: 'arrows3d', type: 'fill-extrusion', source: 'arrows', filter: ['!=', ['get', 'k'], 'shadow'], paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': .93, 'fill-extrusion-vertical-gradient': true } });
+  map.addLayer({ id: 'ghost3d', type: 'fill-extrusion', source: 'ghost3d', paint: { 'fill-extrusion-color': '#a266ff', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': .6 } });
 });
+const emptyFC = { type: 'FeatureCollection', features: [] };
 const puckEl = document.createElement('div'); puckEl.className = 'puck';
 puckEl.innerHTML = '<svg viewBox="-20 -20 40 40"><circle r="17" fill="rgba(30,136,255,.25)"/><path d="M0-12 9 10 0 5-9 10z" fill="#fff" stroke="#1e88ff" stroke-width="3" stroke-linejoin="round"/></svg>';
 const puck = new maplibregl.Marker({ element: puckEl, rotationAlignment: 'map', pitchAlignment: 'map' });
@@ -302,13 +292,9 @@ function onPosErr(e) {
 if ('geolocation' in navigator) navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 else onPosErr({ code: 0, message: 'selain ei tue sijaintia' });
 
-// Laitteen asento AR:lle
-const orient = { alpha: 0, beta: 90, gamma: 0, ok: false };
 function onOrient(e) {
-  if (e.alpha == null) return;
-  orient.alpha = e.alpha; orient.beta = e.beta; orient.gamma = e.gamma; orient.ok = true;
   if (e.webkitCompassHeading != null) compass = e.webkitCompassHeading;
-  else if (e.absolute) compass = (360 - e.alpha) % 360;
+  else if (e.absolute && e.alpha != null) compass = (360 - e.alpha) % 360;
 }
 addEventListener('deviceorientation', onOrient, true);
 addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) compass = (360 - e.alpha) % 360; }, true);
@@ -470,24 +456,21 @@ async function startNav() {
   await askMotion();
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {}
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
-  startCamera();
   nav = { start: Date.now(), progress: 0, hasProj: false, vmax: 0, dist: 0, track: [], lastRec: 0, lastPos: me.pos, offCount: 0, lastReroute: 0, announced: new Set(), plannedDuration: route.duration, ghost: ghostRec, ghostIdx: null, done: false, disp: me.pos.slice(), dispFrom: me.pos.slice(), dispTo: me.pos.slice(), dispT: performance.now() };
   document.body.classList.add('driving');
   $('top').hidden = true; $('preview').hidden = true; $('status').hidden = true; $('locate').hidden = true; $('drive').hidden = false;
   map.getSource('ghostTrack')?.setData(emptyLine);
   if (nav.ghost) ghostMarker.setLngLat(nav.ghost.track[0].slice(1)).addTo(map);
   setMode(mode);
-  if (!three) three = initThree();
-  three?.resize();
   say(`Reitti kohteeseen ${dest.name}. Matkaa ${spokenDist(route.total, false)}, arvioitu ajoaika ${fmtMin(route.duration).replace('min', 'minuuttia').replace(' h ', ' tuntia ')}.` + (nav.ghost ? ' Ajat ghostia vastaan.' : ''));
   navUpdate();
 }
 function stopNav() {
   nav = null; route = null; dest = null; ghostRec = null;
-  stopCamera(); try { speechSynthesis.cancel(); } catch {} try { wakeLock?.release(); } catch {}
+  try { speechSynthesis.cancel(); } catch {} try { wakeLock?.release(); } catch {}
   document.body.classList.remove('driving');
   $('drive').hidden = true; $('top').hidden = false; $('locate').hidden = false; $('status').hidden = false; $('result').hidden = true;
-  drawRoute(null); destMarker.remove(); ghostMarker.remove(); turnMarker.remove(); map.getSource('turn')?.setData(emptyLine);
+  drawRoute(null); destMarker.remove(); ghostMarker.remove(); turnMarker.remove(); map.getSource('turn')?.setData(emptyLine); map.getSource('arrows')?.setData(emptyFC); map.getSource('ghost3d')?.setData(emptyFC);
   follow = true; setMode(mode);
   if (me) map.easeTo({ center: me.pos, zoom: 15.5, pitch: 0, bearing: 0, duration: 800 });
 }
@@ -519,8 +502,9 @@ function navUpdate() {
   updateTurnOnMap();
   updateHud();
   // Kamera seuraa
-  const h = heading(), z = clamp(18 - me.speed * .06, 16, 18);
-  map.easeTo({ center: me.pos, bearing: h, pitch: mode === 'ar' ? 0 : 60, zoom: mode === 'ar' ? 16.5 : z, duration: 900, easing: x => x, offset: [0, mode === 'ar' ? 0 : map.getContainer().clientHeight * .22] });
+  const h = heading(), d3 = mode === 'd3', z = d3 ? clamp(18.7 - me.speed * .07, 16.4, 18.7) : clamp(16.6 - me.speed * .03, 15, 16.6);
+  map.easeTo({ center: me.pos, bearing: h, pitch: d3 ? 66 : 0, zoom: z, duration: 900, easing: x => x, offset: [0, map.getContainer().clientHeight * (d3 ? .24 : .15)] });
+  updateArrows();
   puck.setRotation(h);
   // Perillä?
   if (dist(me.pos, dest.pos) < 30 || (nav.remaining < 25 && pr.off < 40)) return finish();
@@ -532,13 +516,64 @@ async function reroute() {
   try { const keep = route.duration; route = await fetchRoute(me.pos, dest.pos); nav.hasProj = false; nav.announced.clear(); nav.offCount = 0; void keep; navUpdate(); }
   catch { toast('Uutta reittiä ei saatu, yritetään pian uudelleen.'); }
 }
+// ================= 3D-nuolet =================
+const offM = (p, e, n) => [p[0] + e / (R_E * Math.cos(p[1] * DEG)) / DEG, p[1] + n / R_E / DEG];
+const local = (c, brg, x, y) => { const b = brg * DEG; return offM(c, x * Math.cos(b) + y * Math.sin(b), -x * Math.sin(b) + y * Math.cos(b)); };
+const shape = (c, brg, pts) => { const r = pts.map(([x, y]) => local(c, brg, x, y)); r.push(r[0]); return r; };
+const poly = (ring, props) => ({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [ring] } });
+const CHEV = [[0, 2.6], [4, -1.5], [2.7, -2.9], [0, -.5], [-2.7, -2.9], [-4, -1.5]];
+// Nuoli joka seuraa reittiä mutkan läpi (varsi + kärki)
+function routeArrow(a, b, w, wh, len) {
+  const L = [], Rr = [];
+  for (let d = a; d <= b; d += 2) { const c = route.pt(d), br = route.brg(d, 3); L.push(local(c, br, -w, 0)); Rr.push(local(c, br, w, 0)); }
+  const c = route.pt(b), br = route.brg(b - 2, 3);
+  const ring = [...L, local(c, br, -wh, 0), local(c, br, 0, len), local(c, br, wh, 0), ...Rr.reverse()];
+  ring.push(ring[0]);
+  return ring;
+}
+function updateArrows() {
+  const src = map.getSource('arrows'); if (!src || !nav || !route) return;
+  const fs = [], p = nav.progress;
+  const turns = route.man.filter(m => !m.straight && !m.arrive);
+  // Polkunuolet reitillä, mutkissa keltaisina
+  for (let d = Math.ceil((p + 12) / 14) * 14; d < Math.min(route.total - 6, p + 240); d += 14) {
+    const hot = route.curv(d) > .6 || turns.some(t => Math.abs(t.d - d) < 35);
+    fs.push(poly(shape(route.pt(d), route.brg(d, 4), CHEV), { c: hot ? '#ffc21a' : '#35d6ff', h: 1.4, b: .3 }));
+  }
+  // Iso nuoli seuraavaan käännökseen
+  const nm = route.man.find(m => m.d > p + 2 && !m.straight && !m.arrive);
+  if (nm && nm.d - p < 450) {
+    const a = Math.max(p + 4, nm.d - 45), b = Math.min(route.total - 1, nm.d + 24);
+    if (b - a > 8) {
+      const ring = routeArrow(a, b, 1.9, 5, 9);
+      fs.push(poly(ring, { k: 'shadow' }));
+      fs.push(poly(ring, { c: '#ffd21f', h: 3.6, b: 2.2 }));
+    }
+  }
+  // Maalitolppa
+  if (route.total - p < 400) {
+    const br = heading();
+    fs.push(poly(shape(dest.pos, br, [[-.4, -.4], [.4, -.4], [.4, .4], [-.4, .4]]), { c: '#ffffff', h: 12, b: 0 }));
+    fs.push(poly(shape(dest.pos, br, [[.4, -.2], [4.2, -.2], [4.2, .2], [.4, .2]]), { c: '#2bd47d', h: 12, b: 9.5 }));
+  }
+  src.setData({ type: 'FeatureCollection', features: fs });
+}
+function updateGhost() {
+  const src = map.getSource('ghost3d'); if (!src || !nav?.ghost) return;
+  const g = ghostAt((Date.now() - nav.start) / 1000); if (!g) return;
+  src.setData({ type: 'FeatureCollection', features: [
+    poly(shape(g.pos, g.brg, [[-.95, 2.3], [.95, 2.3], [.95, -2.3], [-.95, -2.3]]), { h: .95, b: .15 }),
+    poly(shape(g.pos, g.brg, [[-.8, 1], [.8, 1], [.8, -1.4], [-.8, -1.4]]), { h: 1.55, b: .95 }),
+  ] });
+  ghostMarker.setLngLat(g.pos);
+}
 function updateTurnOnMap() {
   const m = route.man.find(m => m.d > nav.progress + 2 && !m.straight && !m.arrive);
   const src = map.getSource('turn');
   if (m && m.d - nav.progress < 500) {
     const a = Math.max(nav.progress, m.d - 35), b = Math.min(route.total, m.d + 28);
     src?.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: route.segment(a, b) } });
-    turnMarker.setLngLat(route.pt(b)).setRotation(route.brg(b - 3, 3)); if (!turnMarker._map) turnMarker.addTo(map);
+    if (mode === 'd3') turnMarker.remove(); else { turnMarker.setLngLat(route.pt(b)).setRotation(route.brg(b - 3, 3)); if (!turnMarker._map) turnMarker.addTo(map); }
   } else { src?.setData(emptyLine); turnMarker.remove(); }
 }
 
@@ -595,120 +630,16 @@ function updateHud() {
   } else gc.hidden = true;
 }
 const modeIcons = {
-  split: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 12h16"/></svg>',
-  ar: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg>',
-  map: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+  d3: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/></svg>',
+  top: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
 };
 function setMode(m) {
-  mode = m; $('views').className = nav ? m : 'split';
-  $('modeB').innerHTML = modeIcons[{ split: 'ar', ar: 'map', map: 'split' }[m]];
-  setTimeout(() => { map.resize(); three?.resize(); }, 50);
+  mode = m;
+  $('modeB').innerHTML = modeIcons[m === 'd3' ? 'top' : 'd3'];
+  $('modeB').setAttribute('aria-label', m === 'd3' ? 'Näytä kartta ylhäältä' : 'Näytä 3D-näkymä');
 }
-$('modeB').onclick = () => { setMode({ split: 'ar', ar: 'map', map: 'split' }[mode]); if (nav) navUpdate(); };
+$('modeB').onclick = () => { setMode(mode === 'd3' ? 'top' : 'd3'); if (nav) navUpdate(); };
 
-// ================= Kamera =================
-let stream = null;
-async function startCamera() {
-  const msg = $('arMsg');
-  if (!navigator.mediaDevices?.getUserMedia) { msg.hidden = false; msg.textContent = 'Kamera ei ole käytettävissä tässä selaimessa. Nuolet näkyvät silti.'; return; }
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-    $('video').srcObject = stream; await $('video').play().catch(() => {});
-    msg.hidden = true;
-  } catch (e) { msg.hidden = false; msg.textContent = 'Kameraa ei saatu käyttöön (' + e.name + '). Salli kamera, niin AR-nuolet näkyvät tien päällä.'; }
-}
-function stopCamera() { stream?.getTracks().forEach(t => t.stop()); stream = null; $('video').srcObject = null; }
-
-// ================= AR (three.js) =================
-let three = null;
-function initThree() {
-  const T = window.THREE;
-  if (!T) { $('arMsg').hidden = false; $('arMsg').textContent = 'AR-kirjasto ei latautunut.'; return null; }
-  const cv = $('ar');
-  const ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-  ren.setPixelRatio(Math.min(2, devicePixelRatio || 1)); ren.setClearColor(0x000000, 0);
-  const scene = new T.Scene();
-  const cam = new T.PerspectiveCamera(62, 1, .3, 1500);
-  const CAM_H = 1.3;
-  const mat = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false });
-  const mCy = mat(0x35d6ff, .8), mYe = mat(0xffcc1a, .9), mTurn = mat(0xffd21f, .95), mGhost = mat(0xa266ff, .5), mFlag = mat(0x2bd47d, .95), mPole = mat(0xffffff, .95);
-  const chev = new T.Shape(); chev.moveTo(0, 1.25); chev.lineTo(1.9, -.75); chev.lineTo(1.25, -1.35); chev.lineTo(0, -.05); chev.lineTo(-1.25, -1.35); chev.lineTo(-1.9, -.75); chev.closePath();
-  const chevG = new T.ShapeGeometry(chev); chevG.scale(1.1, 1.5, 1); chevG.rotateX(-Math.PI / 2 + .15);
-  const pool = Array.from({ length: 18 }, () => { const m = new T.Mesh(chevG, mCy); scene.add(m); return m; });
-  const arr = new T.Shape(); arr.moveTo(-.55, -2.2); arr.lineTo(.55, -2.2); arr.lineTo(.55, .4); arr.lineTo(1.6, .4); arr.lineTo(0, 2.2); arr.lineTo(-1.6, .4); arr.lineTo(-.55, .4); arr.closePath();
-  const turn = new T.Group(), turnM = new T.Mesh(new T.ShapeGeometry(arr), mTurn); turn.add(turnM); scene.add(turn);
-  const outline = new T.Mesh(new T.ShapeGeometry(arr), mat(0x000000, .35)); outline.scale.set(1.12, 1.08, 1); outline.position.z = -.05; turnM.add(outline);
-  const flag = new T.Group();
-  const pole = new T.Mesh(new T.BoxGeometry(.2, 7, .2), mPole); pole.position.y = 3.5; flag.add(pole);
-  const cloth = new T.Mesh(new T.PlaneGeometry(3, 1.8), mFlag); cloth.position.set(1.6, 6, 0); flag.add(cloth); scene.add(flag);
-  const ghost = new T.Group();
-  const gb = new T.Mesh(new T.BoxGeometry(1.8, .8, 4.4), mGhost); gb.position.y = .6; ghost.add(gb);
-  const gc = new T.Mesh(new T.BoxGeometry(1.5, .6, 2.2), mGhost); gc.position.set(0, 1.3, .2); ghost.add(gc); scene.add(ghost);
-
-  // Laitteen asento → kameran kierto (kuten three.js DeviceOrientationControls)
-  const zee = new T.Vector3(0, 0, 1), eul = new T.Euler(), q0 = new T.Quaternion(), q1 = new T.Quaternion(-Math.sqrt(.5), 0, 0, Math.sqrt(.5));
-  const qDev = new T.Quaternion(), qYaw = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), fwd = new T.Vector3();
-  let yawOff = null; // asteina: todellinen suunta − laitteen suunta
-  const pos = (o, p, y) => { const e = enu(o, p); return [e[0], y, -e[1]]; };
-  return {
-    resize() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w > h ? 45 : 64; cam.updateProjectionMatrix(); },
-    render() {
-      if (!nav || !route || !cv.clientWidth) return;
-      // Asento
-      const scr = (screen.orientation?.angle ?? window.orientation ?? 0) * DEG;
-      if (orient.ok) {
-        eul.set(orient.beta * DEG, orient.alpha * DEG, -orient.gamma * DEG, 'YXZ');
-        qDev.setFromEuler(eul); qDev.multiply(q1); qDev.multiply(q0.setFromAxisAngle(zee, -scr));
-      } else qDev.set(0, 0, 0, 1);
-      fwd.set(0, 0, -1).applyQuaternion(qDev);
-      const devB = Math.atan2(fwd.x, -fwd.z) / DEG;
-      // Suunnan lähde: ajossa GPS-kulkusuunta (auton metalli häiritsee kompassia), muuten kompassi
-      let target = null, src = '';
-      if (me.course != null && me.speed > 4) { target = me.course; src = 'GPS-suunta'; }
-      else if (compass != null) { target = compass; src = 'kompassi'; }
-      else if (!orient.ok) { target = route.brg(nav.progress + 5, 5); src = 'reitti'; }
-      if (target != null && Math.abs(fwd.y) < .85) {
-        const want = angDiff(target, devB);
-        yawOff = yawOff == null ? want : yawOff + angDiff(yawOff, want) * (src === 'GPS-suunta' ? .03 : .08);
-      }
-      $('calib').hidden = false; $('calib').textContent = 'Suunta: ' + (src || 'odottaa');
-      qYaw.setFromAxisAngle(Y, (yawOff || 0) * DEG);
-      cam.quaternion.copy(qYaw).multiply(qDev);
-      cam.position.set(0, 0, 0);
-      // Sijainti liukuu GPS-pisteiden välillä
-      const f = clamp((performance.now() - nav.dispT) / 1000, 0, 1);
-      nav.disp = [nav.dispFrom[0] + (nav.dispTo[0] - nav.dispFrom[0]) * f, nav.dispFrom[1] + (nav.dispTo[1] - nav.dispFrom[1]) * f];
-      const o = nav.disp, ground = -CAM_H;
-      const pd = route.project(o, nav.progress).d;
-      // Polkunuolet tielle
-      const turns = route.man.filter(m => !m.straight && !m.arrive);
-      let i = 0;
-      for (let d = Math.ceil((pd + 6) / 10) * 10; d < Math.min(route.total, pd + 200) && i < pool.length; d += 10, i++) {
-        const m = pool[i], b = route.brg(d, 4), p = pos(o, route.pt(d), ground + .1);
-        m.visible = true; m.position.set(...p); m.rotation.y = -b * DEG;
-        m.material = route.curv(d) > .6 || turns.some(t => Math.abs(t.d - d) < 30) ? mYe : mCy;
-      }
-      for (; i < pool.length; i++) pool[i].visible = false;
-      // Iso kääntymisnuoli
-      const nm = route.man.find(m => m.d > pd + 2);
-      turn.visible = !!nm && !nm.straight && !nm.arrive && nm.d - pd < 300;
-      if (turn.visible) {
-        turn.position.set(...pos(o, route.pt(nm.d), ground + 4.5));
-        turn.rotation.set(0, -route.brg(nm.d - 14, 10) * DEG, 0);
-        turnM.rotation.z = -clamp(nm.ang, -110, 110) * DEG;
-        const s = clamp((nm.d - pd) / 50, 1, 3); turn.scale.set(s, s, s);
-      }
-      flag.visible = route.total - pd < 300;
-      if (flag.visible) { flag.position.set(...pos(o, dest.pos, ground)); flag.rotation.y = -heading() * DEG; }
-      ghost.visible = false;
-      if (nav.ghost) {
-        const g = ghostAt((Date.now() - nav.start) / 1000);
-        if (g) { const p = pos(o, g.pos, ground); const dd = Math.hypot(p[0], p[2]); ghost.visible = dd > 4 && dd < 250; ghost.position.set(...p); ghost.rotation.y = -g.brg * DEG; }
-      }
-      ren.render(scene, cam);
-    },
-  };
-}
 function ghostAt(t) {
   const g = nav.ghost.track; if (!g.length) return null;
   if (t >= g[g.length - 1][0]) return { pos: [g[g.length - 1][1], g[g.length - 1][2]], brg: 0 };
@@ -784,11 +715,9 @@ function openHistory() {
 $('histB').onclick = openHistory;
 $('hClose').onclick = () => $('history').hidden = true;
 $('locate').onclick = () => { follow = true; if (me) map.easeTo({ center: me.pos, zoom: Math.max(map.getZoom(), 15), duration: 600 }); else toast('Sijaintia ei vielä ole.'); };
-addEventListener('resize', () => three?.resize());
 
 // ================= Silmukka =================
-function loop() { if (nav && !nav.done && mode !== 'map' && three) three.render(); requestAnimationFrame(loop); }
-requestAnimationFrame(loop);
+setInterval(() => { if (nav && !nav.done) { updateGhost(); } }, 400);
 }
 </script>
 </body>
