@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1016">
+<title>Ajo AR</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1016;--ink:#f2f5f7;--mut:#9aa7b2;--cy:#35d6ff;--ye:#ffd21f;--gr:#2bd47d;--re:#ff4d5e;--pu:#b277ff;--panel:rgba(14,20,28,.82);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,input{font:inherit;color:inherit;border:0}
+button{cursor:pointer;-webkit-user-select:none;user-select:none;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;overflow:hidden}
+
+/* Näkymät */
+#views{position:absolute;inset:0;display:flex;flex-direction:column}
+#arWrap{position:relative;flex:0 0 50%;overflow:hidden;background:#111;display:none}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ar{position:absolute;inset:0;width:100%;height:100%;display:block}
+#arMsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mut);font-weight:600}
+#mapWrap{position:relative;flex:1 1 auto}
+#map{position:absolute;inset:0}
+body.driving #arWrap{display:block}
+#views.ar #arWrap{flex:1 1 auto}
+#views.ar #mapWrap{position:absolute;right:12px;bottom:calc(96px + var(--sab));width:136px;height:176px;border-radius:20px;overflow:hidden;border:2px solid rgba(255,255,255,.55);z-index:3;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#views.map #arWrap{display:none}
+.maplibregl-ctrl-attrib{font-size:10px}
+body.driving .maplibregl-ctrl-bottom-right{display:none}
+
+/* Haku */
+#top{position:absolute;z-index:5;top:calc(12px + var(--sat));left:12px;right:12px;display:grid;gap:8px;max-width:560px}
+.bar{display:flex;gap:8px;align-items:center}
+.logo{font:800 30px/1 "Barlow Condensed",sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.logo b{color:var(--cy)}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:700}
+.chip svg{width:20px;height:20px}
+#search{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:52px;border-radius:16px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#search svg{width:20px;height:20px;flex:none;opacity:.7}
+#q{flex:1;background:none;font-size:17px;min-height:52px}
+#q::placeholder{color:#8a96a1}
+#results{border-radius:16px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;max-height:50vh;overflow-y:auto}
+.res{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
+.res i{flex:none;width:34px;height:34px;border-radius:50%;background:#e0394a;display:grid;place-items:center;font-style:normal}
+.res i svg{width:18px;height:18px}
+.res div{flex:1}
+.res strong{display:block}
+.res span{color:var(--mut);font-size:14px}
+.res em{font-style:normal;color:var(--mut);font-size:14px;white-space:nowrap}
+#locate{position:absolute;z-index:4;right:12px;bottom:calc(24px + var(--sab));width:52px;height:52px;border-radius:50%;background:var(--panel);backdrop-filter:blur(12px);display:grid;place-items:center}
+#locate svg{width:24px;height:24px}
+#status{position:absolute;z-index:4;left:12px;bottom:calc(24px + var(--sab));right:76px;padding:10px 14px;border-radius:14px;background:var(--panel);font-size:14px;color:var(--mut);font-weight:600}
+
+/* Reitin esikatselu */
+#preview{position:absolute;z-index:6;left:12px;right:12px;bottom:calc(12px + var(--sab));max-width:560px;padding:16px;border-radius:22px;background:#111922;border:1px solid #223040;box-shadow:0 10px 30px rgba(0,0,0,.5);display:grid;gap:12px}
+#preview h2{margin:0;font:800 26px/1.05 "Barlow Condensed",sans-serif}
+#preview p{margin:0;color:var(--mut)}
+.pstats{display:flex;gap:18px}
+.pstats b{display:block;font:800 26px/1 "Barlow Condensed",sans-serif}
+.pstats small{color:var(--mut);font-weight:700;font-size:13px}
+.prow{display:flex;gap:8px}
+.big{min-height:54px;border-radius:16px;font-weight:800;font-size:17px;width:100%}
+.prim{background:var(--cy);color:#04202b}
+.sec{background:rgba(255,255,255,.1)}
+.ghostTag{display:inline-flex;gap:6px;align-items:center;background:#3b2266;color:#e7d6ff;padding:4px 10px;border-radius:12px;font-weight:700;font-size:14px;justify-self:start}
+
+/* Ajo */
+#banner{position:absolute;z-index:5;left:10px;right:10px;top:calc(10px + var(--sat));border-radius:22px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.45);color:#fff;max-width:560px}
+#bMain{display:flex;align-items:center;gap:14px;padding:12px 16px;background:linear-gradient(#0e7a52,#075a3c)}
+#bIcon{flex:none;width:58px;height:58px}
+#bDist{font:800 44px/1 "Barlow Condensed",sans-serif}
+#bText{font-weight:700;font-size:17px;line-height:1.2}
+#bThen{display:flex;align-items:center;gap:8px;padding:7px 16px;background:#064631;font-weight:700;font-size:15px}
+#bThen svg{width:20px;height:20px;flex:none}
+#ghostChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:800;font-size:15px;color:#fff;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#banner.then ~ #ghostChip{top:calc(160px + var(--sat))}
+#hud{position:absolute;z-index:5;left:10px;right:10px;bottom:calc(10px + var(--sab));display:flex;gap:8px;max-width:560px}
+.tile{background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;min-height:64px;display:flex;align-items:center;justify-content:center}
+#spd{flex:none;width:78px;flex-direction:column;line-height:1}
+#spd b{font:800 34px/1 "Barlow Condensed",sans-serif}
+#spd small{font-size:12px;color:var(--mut);font-weight:700}
+#eta{flex:1;justify-content:flex-start;padding:0 14px;flex-direction:column;align-items:flex-start;line-height:1.15}
+#eta b{font:800 26px/1 "Barlow Condensed",sans-serif;color:var(--gr)}
+#eta small{color:var(--mut);font-size:14px;font-weight:600}
+.ib{flex:none;width:56px}
+.ib svg{width:24px;height:24px}
+#stopB{background:rgba(220,40,55,.9)}
+#views.ar #calib{bottom:auto;top:calc(130px + var(--sat))}
+#calib{position:absolute;z-index:4;left:12px;bottom:12px;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.5);font-size:12px;font-weight:700;color:#fff}
+
+/* Overlayt */
+.ov{position:absolute;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#result{background:linear-gradient(#0a0f1f,#1a0b33)}
+.rin{max-width:560px;margin:0 auto;padding:calc(28px + var(--sat)) 18px calc(28px + var(--sab));display:grid;gap:14px;text-align:center}
+.flag{font:800 15px/1 Barlow,sans-serif;color:var(--cy);letter-spacing:.2em}
+.rin h2{margin:0;font:800 30px/1.05 "Barlow Condensed",sans-serif}
+#score{font:800 96px/1 "Barlow Condensed",sans-serif;background:linear-gradient(#ffe45c,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sl{color:var(--mut);font-weight:800;font-size:13px;letter-spacing:.15em;margin-top:-8px}
+.rec{justify-self:center;background:var(--ye);color:#111;font-weight:800;border-radius:20px;padding:6px 14px}
+.vs{display:grid;grid-template-columns:1fr 1px 1fr;align-items:center;background:rgba(255,255,255,.07);border-radius:20px;padding:14px 0}
+.vs hr{border:0;width:1px;height:48px;background:rgba(255,255,255,.2);margin:0}
+.vs small{display:block;color:var(--mut);font-weight:800;font-size:13px;letter-spacing:.12em}
+.vs b{font:800 32px/1.1 "Barlow Condensed",sans-serif}
+.delta{font-weight:800;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
+.st{background:rgba(255,255,255,.07);border-radius:18px;padding:12px 14px}
+.st small{color:var(--mut);font-weight:700;font-size:13px}
+.st b{display:block;font:800 30px/1.1 "Barlow Condensed",sans-serif}
+.st b span{font:700 13px Barlow,sans-serif;color:var(--mut);margin-left:4px}
+.gbox{display:flex;align-items:center;gap:12px;text-align:left;border-radius:18px;padding:14px 16px}
+.gbox svg{width:34px;height:34px;flex:none}
+.prim:disabled{background:var(--gr)}
+#history{background:#0b1016}
+.hhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(14px + var(--sat)) 16px 12px;background:#0b1016ee;backdrop-filter:blur(10px)}
+.hhead h2{margin:0;font:800 30px/1 "Barlow Condensed",sans-serif}
+#hlist{display:grid;gap:10px;padding:0 16px calc(20px + var(--sab));max-width:640px;margin:0 auto}
+.hi{background:#141c25;border:1px solid #223040;border-radius:18px;padding:14px;display:grid;gap:10px}
+.hi .top{display:flex;align-items:center;gap:12px}
+.hi .tr{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#1d3344;color:var(--cy)}
+.hi .tr.best{background:var(--ye);color:#111}
+.hi .tr svg{width:22px;height:22px}
+.hi strong{font-size:17px;display:block}
+.hi .meta{color:var(--mut);font-size:13px}
+.hi .tm{margin-left:auto;text-align:right;white-space:nowrap}
+.hi .tm b{font:800 24px/1 "Barlow Condensed",sans-serif;display:block}
+.hi .tm span{color:#ff9d3a;font-weight:800;font-size:13px}
+.hi .acts{display:flex;gap:8px}
+.hi .rp{flex:1;min-height:46px;border-radius:14px;background:#3b2266;color:#e7d6ff;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+.hi .rp svg{width:20px;height:20px}
+.hi .del{flex:none;width:46px;border-radius:14px;background:rgba(255,255,255,.07);color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:40px 20px}
+#toast{position:absolute;z-index:30;left:50%;transform:translateX(-50%);top:calc(16px + var(--sat));padding:10px 16px;border-radius:14px;background:#2a1418;border:1px solid #6b2a35;color:#ffd0d6;font-weight:700;max-width:calc(100% - 24px)}
+
+/* Markerit */
+.puck{width:34px;height:34px;display:grid;place-items:center}
+.puck svg{width:34px;height:34px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.ghostM{width:26px;height:26px;border-radius:50%;background:#9b5cff;border:3px solid #fff;box-shadow:0 0 0 8px rgba(178,119,255,.35)}
+.destM{width:30px;height:30px;border-radius:50%;background:var(--gr);border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.destM svg{width:16px;height:16px}
+.turnM svg{width:40px;height:40px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="views" class="split">
+    <div id="arWrap">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="ar"></canvas>
+      <div id="arMsg" hidden></div>
+      <div id="calib" hidden></div>
+    </div>
+    <div id="mapWrap"><div id="map"></div></div>
+  </div>
+
+  <div id="top">
+    <div class="bar">
+      <div class="logo" style="flex:1">Ajo <b>AR</b></div>
+      <button class="chip" id="histB"><svg viewBox="0 0 24 24" fill="#ffd21f"><path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Zm10 4v4a3 3 0 0 0 2-3V7h-2ZM5 7v1a3 3 0 0 0 2 3V7H5Z"/></svg>Historia</button>
+    </div>
+    <label id="search"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Minne ajetaan?" autocomplete="off" enterkeyhint="search" aria-label="Hae kohdetta"></label>
+    <div id="results" hidden></div>
+  </div>
+  <div id="status">Haetaan sijaintia…</div>
+  <button id="locate" aria-label="Keskitä omaan sijaintiin"><svg viewBox="0 0 24 24" fill="#35d6ff"><path d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg></button>
+
+  <div id="preview" hidden></div>
+
+  <div id="drive" hidden>
+    <div id="banner">
+      <div id="bMain"><svg id="bIcon" viewBox="-50 -50 100 100"></svg><div><div id="bDist" class="num">–</div><div id="bText"></div></div></div>
+      <div id="bThen" hidden></div>
+    </div>
+    <div id="ghostChip" hidden></div>
+    <div id="hud">
+      <div class="tile" id="spd"><b class="num" id="spdV">0</b><small>km/h</small></div>
+      <div class="tile" id="eta"><b class="num" id="etaV">–</b><small class="num" id="remV">–</small></div>
+      <button class="tile ib" id="modeB" aria-label="Vaihda näkymää"></button>
+      <button class="tile ib" id="stopB" aria-label="Lopeta"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+
+  <div class="ov" id="result" hidden></div>
+  <div class="ov" id="history" hidden>
+    <div class="hhead"><h2>Historia</h2><button class="chip" id="hClose">Sulje</button></div>
+    <div id="hlist"></div>
+  </div>
+  <div id="toast" hidden></div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// ================= Apufunktiot =================
+const $ = id => document.getElementById(id);
+const DEG = Math.PI / 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const angDiff = (a, b) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDist = m => m < 100 ? Math.max(0, Math.round(m / 5) * 5) + ' m' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)).toString().replace('.', ',') + ' km';
+const fmtDur = s => { s = Math.round(Math.abs(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
+const fmtMin = s => s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : Math.floor(s / 3600) + ' h ' + Math.round(s % 3600 / 60) + ' min';
+const fmtClock = d => d.toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
+const kmh = v => Math.round(Math.max(0, v || 0) * 3.6);
+// Etäisyys ja suunta (lon, lat)
+const R_E = 6371000;
+const dist = (a, b) => { const x = (b[0] - a[0]) * DEG * Math.cos((a[1] + b[1]) / 2 * DEG), y = (b[1] - a[1]) * DEG; return Math.hypot(x, y) * R_E; };
+const bearing = (a, b) => { const y = Math.sin((b[0] - a[0]) * DEG) * Math.cos(b[1] * DEG), x = Math.cos(a[1] * DEG) * Math.sin(b[1] * DEG) - Math.sin(a[1] * DEG) * Math.cos(b[1] * DEG) * Math.cos((b[0] - a[0]) * DEG); return (Math.atan2(y, x) / DEG + 360) % 360; };
+const enu = (o, p) => [(p[0] - o[0]) * DEG * Math.cos(o[1] * DEG) * R_E, (p[1] - o[1]) * DEG * R_E];
+const toast = (t, ms = 4000) => { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, ms); };
+
+// ================= Palvelut =================
+const TILE_SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const TILE_ROADS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}';
+const TILE_LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
+const OSRM = 'https://router.project-osrm.org/route/v1/driving/';
+const PHOTON = 'https://photon.komoot.io/api/';
+
+// ================= Tila =================
+let me = null;            // {pos:[lon,lat], acc, speed, course, t}
+let compass = null;       // laitteen kompassisuunta
+let dest = null;          // {name, sub, pos}
+let route = null;         // reittimalli
+let nav = null;           // ajon tila
+let mode = 'split';
+let voiceOn = true;
+let follow = true;
+
+// ================= Kartta =================
+const map = new maplibregl.Map({
+  container: 'map',
+  style: {
+    version: 8,
+    sources: {
+      sat: { type: 'raster', tiles: [TILE_SAT], tileSize: 256, maxzoom: 19, attribution: 'Kuvat © Esri, Maxar, Earthstar Geographics' },
+      roads: { type: 'raster', tiles: [TILE_ROADS], tileSize: 256, maxzoom: 19 },
+      labels: { type: 'raster', tiles: [TILE_LABELS], tileSize: 256, maxzoom: 19 },
+    },
+    layers: [
+      { id: 'sat', type: 'raster', source: 'sat' },
+      { id: 'roads', type: 'raster', source: 'roads', paint: { 'raster-opacity': .75 } },
+      { id: 'labels', type: 'raster', source: 'labels' },
+    ],
+  },
+  center: [24.94, 60.17], zoom: 11, attributionControl: { compact: true }, pitchWithRotate: true,
+});
+map.on('dragstart', () => { if (!nav) follow = false; });
+const emptyLine = { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } };
+map.on('load', () => {
+  map.addSource('route', { type: 'geojson', data: emptyLine });
+  map.addSource('turn', { type: 'geojson', data: emptyLine });
+  map.addSource('ghostTrack', { type: 'geojson', data: emptyLine });
+  map.addLayer({ id: 'ghostTrack', type: 'line', source: 'ghostTrack', paint: { 'line-color': '#b277ff', 'line-width': 4, 'line-opacity': .6, 'line-dasharray': [2, 2] } });
+  map.addLayer({ id: 'routeCase', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#003a66', 'line-width': 13, 'line-opacity': .7 } });
+  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2aa8ff', 'line-width': 8 } });
+  map.addLayer({ id: 'turn', type: 'line', source: 'turn', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffd21f', 'line-width': 11 } });
+});
+const puckEl = document.createElement('div'); puckEl.className = 'puck';
+puckEl.innerHTML = '<svg viewBox="-20 -20 40 40"><circle r="17" fill="rgba(30,136,255,.25)"/><path d="M0-12 9 10 0 5-9 10z" fill="#fff" stroke="#1e88ff" stroke-width="3" stroke-linejoin="round"/></svg>';
+const puck = new maplibregl.Marker({ element: puckEl, rotationAlignment: 'map', pitchAlignment: 'map' });
+const destEl = document.createElement('div'); destEl.className = 'destM';
+destEl.innerHTML = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M5 21V3h2v1h12l-3 5 3 5H7v7z"/></svg>';
+const destMarker = new maplibregl.Marker({ element: destEl });
+const ghostEl = document.createElement('div'); ghostEl.className = 'ghostM';
+const ghostMarker = new maplibregl.Marker({ element: ghostEl });
+const turnEl = document.createElement('div'); turnEl.className = 'turnM';
+turnEl.innerHTML = '<svg viewBox="-20 -20 40 40"><path d="M0-15 13 8H-13z" fill="#ffd21f" stroke="#5a4500" stroke-width="2" stroke-linejoin="round"/></svg>';
+const turnMarker = new maplibregl.Marker({ element: turnEl, rotationAlignment: 'map', pitchAlignment: 'map' });
+
+// ================= Sijainti ja kompassi =================
+let firstFix = true;
+function onPos(p) {
+  const c = p.coords, pos = [c.longitude, c.latitude], t = p.timestamp || Date.now();
+  let speed = c.speed, course = c.heading;
+  if (me && (speed == null || isNaN(speed))) { const dt = (t - me.t) / 1000; speed = dt > 0 ? dist(me.pos, pos) / dt : 0; }
+  if ((course == null || isNaN(course) || speed < 1.5) && me && dist(me.pos, pos) > 4) course = bearing(me.pos, pos);
+  if (course != null && isNaN(course)) course = null;
+  me = { pos, acc: c.accuracy, speed: Math.max(0, speed || 0), course, t };
+  puck.setLngLat(pos); if (!puck._map) puck.addTo(map);
+  puck.setRotation(heading());
+  $('status').hidden = !!nav || !!route;
+  $('status').textContent = `Sijainti löytyi (±${Math.round(c.accuracy)} m). Hae kohde yläreunasta.`;
+  if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15.5 }); }
+  else if (!nav && follow && !route) map.easeTo({ center: pos, duration: 600 });
+  if (nav) navUpdate();
+}
+function onPosErr(e) {
+  $('status').hidden = false;
+  $('status').textContent = e.code === 1 ? 'Sijainti on estetty. Salli sijainti selaimen asetuksista (iPhone: Asetukset → Safari → Sijainti).' : 'Sijaintia ei saatu: ' + e.message;
+}
+if ('geolocation' in navigator) navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+else onPosErr({ code: 0, message: 'selain ei tue sijaintia' });
+
+// Laitteen asento AR:lle
+const orient = { alpha: 0, beta: 90, gamma: 0, ok: false };
+function onOrient(e) {
+  if (e.alpha == null) return;
+  orient.alpha = e.alpha; orient.beta = e.beta; orient.gamma = e.gamma; orient.ok = true;
+  if (e.webkitCompassHeading != null) compass = e.webkitCompassHeading;
+  else if (e.absolute) compass = (360 - e.alpha) % 360;
+}
+addEventListener('deviceorientation', onOrient, true);
+addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) compass = (360 - e.alpha) % 360; }, true);
+async function askMotion() {
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch {}
+}
+// Kulkusuunta: GPS kun liikutaan, muuten kompassi
+function heading() {
+  if (me && me.course != null && me.speed > 2.5) return me.course;
+  if (compass != null) return compass;
+  return me?.course ?? 0;
+}
+
+// ================= Haku =================
+let sTimer = 0, sCtrl = null;
+$('q').addEventListener('input', () => { clearTimeout(sTimer); sTimer = setTimeout(doSearch, 350); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(sTimer); doSearch(); $('q').blur(); } });
+async function doSearch() {
+  const q = $('q').value.trim();
+  if (q.length < 2) { $('results').hidden = true; return; }
+  sCtrl?.abort(); sCtrl = new AbortController();
+  const c = me ? me.pos : map.getCenter().toArray();
+  try {
+    const r = await fetch(`${PHOTON}?q=${encodeURIComponent(q)}&lon=${c[0].toFixed(4)}&lat=${c[1].toFixed(4)}&limit=7`, { signal: sCtrl.signal });
+    const j = await r.json();
+    showResults(j.features || []);
+  } catch (e) { if (e.name !== 'AbortError') toast('Haku epäonnistui. Tarkista nettiyhteys.'); }
+}
+function showResults(fs) {
+  const box = $('results');
+  if (!fs.length) { box.innerHTML = '<div class="res"><div><span>Ei tuloksia</span></div></div>'; box.hidden = false; return; }
+  const items = fs.map(f => {
+    const p = f.properties || {};
+    const name = p.name || [p.street, p.housenumber].filter(Boolean).join(' ') || p.city || 'Kohde';
+    const sub = [p.street && p.name ? [p.street, p.housenumber].filter(Boolean).join(' ') : '', p.postcode, p.city || p.town || p.village, p.country !== 'Suomi' && p.country !== 'Finland' ? p.country : ''].filter(Boolean).join(', ');
+    return { name, sub, pos: f.geometry.coordinates };
+  });
+  box.innerHTML = items.map((it, i) => `<button class="res" data-i="${i}"><i><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></i><div><strong>${esc(it.name)}</strong><span>${esc(it.sub)}</span></div>${me ? `<em class="num">${fmtDist(dist(me.pos, it.pos))}</em>` : ''}</button>`).join('');
+  box.hidden = false;
+  box.querySelectorAll('.res[data-i]').forEach(b => b.onclick = () => { box.hidden = true; $('q').blur(); planTo(items[+b.dataset.i]); });
+}
+
+// ================= Reititys =================
+const MODS = { uturn: 180, 'sharp right': 135, right: 90, 'slight right': 40, straight: 0, 'slight left': -40, left: -90, 'sharp left': -135 };
+const MOD_FI = { uturn: 'Tee U-käännös', 'sharp right': 'Käänny jyrkästi oikealle', right: 'Käänny oikealle', 'slight right': 'Pidä oikealla', straight: 'Jatka suoraan', 'slight left': 'Pidä vasemmalla', left: 'Käänny vasemmalle', 'sharp left': 'Käänny jyrkästi vasemmalle' };
+function stepText(s) {
+  const m = s.maneuver, mod = m.modifier || 'straight', name = s.name || s.ref || '';
+  const on = name ? ': ' + name : '';
+  switch (m.type) {
+    case 'depart': return 'Lähde liikkeelle' + on;
+    case 'arrive': return 'Saavut määränpäähän';
+    case 'roundabout': case 'rotary': return `Liikenneympyrästä ${m.exit || 1}. liittymä${on}`;
+    case 'exit roundabout': case 'exit rotary': return 'Poistu liikenneympyrästä' + on;
+    case 'on ramp': return 'Aja rampille' + on;
+    case 'off ramp': return (mod.includes('left') ? 'Poistu vasemmalle' : 'Poistu oikealle') + on;
+    case 'fork': return (mod.includes('left') ? 'Pidä haarassa vasemmalla' : 'Pidä haarassa oikealla') + on;
+    case 'merge': return 'Liity liikenteeseen' + on;
+    case 'new name': case 'continue': return (mod === 'straight' ? 'Jatka' : MOD_FI[mod]) + on;
+    default: return (MOD_FI[mod] || 'Jatka') + on;
+  }
+}
+function buildRoute(r) {
+  const coords = r.geometry.coordinates, cum = [0];
+  for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1] + dist(coords[i - 1], coords[i]));
+  const total = cum[cum.length - 1];
+  const rt = { coords, cum, total, duration: r.duration, distance: r.distance, man: [] };
+  rt.pt = d => { d = clamp(d, 0, total); let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; } const f = (d - cum[lo]) / ((cum[hi] - cum[lo]) || 1); return [coords[lo][0] + (coords[hi][0] - coords[lo][0]) * f, coords[lo][1] + (coords[hi][1] - coords[lo][1]) * f]; };
+  rt.brg = (d, s = 5) => bearing(rt.pt(d - s), rt.pt(d + s));
+  rt.curv = d => Math.abs(angDiff(rt.brg(d - 10, 6), rt.brg(d + 10, 6))) / 20;
+  rt.segment = (a, b) => { const o = [rt.pt(a)]; for (let i = 0; i < cum.length; i++) if (cum[i] > a && cum[i] < b) o.push(coords[i]); o.push(rt.pt(b)); return o; };
+  rt.project = (p, near) => {
+    let lo = 0, hi = coords.length - 2;
+    if (near != null) { const a = near - 300, b = near + 2000; while (lo < hi && cum[lo + 1] < a) lo++; let h = lo; while (h < coords.length - 2 && cum[h] < b) h++; hi = h; }
+    let best = { d: 0, off: 1e9 };
+    for (let i = lo; i <= hi; i++) {
+      const a = enu(p, coords[i]), b = enu(p, coords[i + 1]), dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+      const f = L2 ? clamp(-(a[0] * dx + a[1] * dy) / L2, 0, 1) : 0, x = a[0] + dx * f, y = a[1] + dy * f, o = Math.hypot(x, y);
+      if (o < best.off) best = { d: cum[i] + (cum[i + 1] - cum[i]) * f, off: o };
+    }
+    return best;
+  };
+  // Käännökset
+  let last = 0;
+  const steps = r.legs.flatMap(l => l.steps);
+  steps.forEach((s, i) => {
+    if (i === 0) return;
+    const m = s.maneuver, loc = m.location;
+    // etsi kohta reitiltä
+    let bi = last, bd = 1e9;
+    for (let k = last; k < coords.length && cum[k] - cum[last] < Math.max(4000, s.distance + 2000); k++) { const dd = dist(coords[k], loc); if (dd < bd) { bd = dd; bi = k; } }
+    last = bi;
+    const type = m.type;
+    let ang = MODS[m.modifier] ?? angDiff(m.bearing_before || 0, m.bearing_after || 0);
+    if (type === 'arrive') ang = 0;
+    if ((type === 'new name' || type === 'continue' || type === 'depart') && Math.abs(ang) < 30) return; // ei käännöstä
+    rt.man.push({ d: cum[bi], ang, type, text: stepText(s), spoken: stepText(s).replace(':', ','), arrive: type === 'arrive', straight: Math.abs(ang) < 25 && type !== 'arrive' && !type.startsWith('roundabout') && type !== 'rotary' });
+  });
+  if (!rt.man.length || !rt.man[rt.man.length - 1].arrive) rt.man.push({ d: total, ang: 0, type: 'arrive', text: 'Saavut määränpäähän', spoken: 'Olet perillä', arrive: true });
+  return rt;
+}
+async function fetchRoute(from, to) {
+  const r = await fetch(`${OSRM}${from[0].toFixed(6)},${from[1].toFixed(6)};${to[0].toFixed(6)},${to[1].toFixed(6)}?overview=full&geometries=geojson&steps=true`);
+  if (!r.ok) throw new Error('reitityspalvelu vastasi ' + r.status);
+  const j = await r.json();
+  if (j.code !== 'Ok' || !j.routes?.length) throw new Error('reittiä ei löytynyt');
+  return buildRoute(j.routes[0]);
+}
+function drawRoute(rt, fromD = 0) {
+  if (!map.getSource('route')) return;
+  map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: rt ? rt.segment(fromD, rt.total) : [] } });
+}
+let ghostRec = null;
+async function planTo(d, ghost = null) {
+  if (!me) { toast('Odotetaan sijaintia…'); return; }
+  dest = d; ghostRec = ghost;
+  $('preview').hidden = false;
+  $('preview').innerHTML = `<h2>${esc(d.name)}</h2><p>Lasketaan reittiä…</p>`;
+  destMarker.setLngLat(d.pos).addTo(map);
+  try {
+    route = await fetchRoute(me.pos, d.pos);
+  } catch (e) {
+    $('preview').innerHTML = `<h2>${esc(d.name)}</h2><p>Reittiä ei saatu: ${esc(e.message)}</p><div class="prow"><button class="big sec" id="pvCancel">Takaisin</button></div>`;
+    $('pvCancel').onclick = cancelPreview; return;
+  }
+  drawRoute(route);
+  const b = new maplibregl.LngLatBounds(); route.coords.forEach(c => b.extend(c));
+  map.fitBounds(b, { padding: { top: 140, bottom: 260, left: 40, right: 40 }, duration: 900, bearing: 0, pitch: 0 });
+  $('status').hidden = true;
+  if (ghost && map.getSource('ghostTrack')) map.getSource('ghostTrack').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: ghost.track.map(p => [p[1], p[2]]) } });
+  $('preview').innerHTML = `<h2>${esc(d.name)}</h2>${d.sub ? `<p>${esc(d.sub)}</p>` : ''}
+    ${ghost ? `<span class="ghostTag">Ghost: ${fmtDur(ghost.actual)} (${new Date(ghost.date).toLocaleDateString('fi-FI')})</span>` : ''}
+    <div class="pstats"><div><b class="num">${fmtMin(route.duration)}</b><small>Ajoaika</small></div><div><b class="num">${fmtDist(route.total)}</b><small>Matka</small></div><div><b class="num">${fmtClock(new Date(Date.now() + route.duration * 1000))}</b><small>ETA</small></div></div>
+    <div class="prow"><button class="big sec" id="pvCancel" style="flex:1">Peruuta</button><button class="big prim" id="pvGo" style="flex:2">Aloita ajo</button></div>`;
+  $('pvCancel').onclick = cancelPreview;
+  $('pvGo').onclick = startNav;
+}
+function cancelPreview() {
+  route = null; dest = null; ghostRec = null;
+  $('preview').hidden = true; drawRoute(null); destMarker.remove();
+  map.getSource('ghostTrack')?.setData(emptyLine);
+  $('status').hidden = false; follow = true;
+  if (me) map.easeTo({ center: me.pos, zoom: 15.5, pitch: 0, bearing: 0 });
+}
+
+// ================= Navigointi =================
+let wakeLock = null;
+async function startNav() {
+  // Kaikki luvat käyttäjän napautuksesta (iOS vaatii)
+  await askMotion();
+  try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {}
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+  startCamera();
+  nav = { start: Date.now(), progress: 0, hasProj: false, vmax: 0, dist: 0, track: [], lastRec: 0, lastPos: me.pos, offCount: 0, lastReroute: 0, announced: new Set(), plannedDuration: route.duration, ghost: ghostRec, ghostIdx: null, done: false, disp: me.pos.slice(), dispFrom: me.pos.slice(), dispTo: me.pos.slice(), dispT: performance.now() };
+  document.body.classList.add('driving');
+  $('top').hidden = true; $('preview').hidden = true; $('status').hidden = true; $('locate').hidden = true; $('drive').hidden = false;
+  map.getSource('ghostTrack')?.setData(emptyLine);
+  if (nav.ghost) ghostMarker.setLngLat(nav.ghost.track[0].slice(1)).addTo(map);
+  setMode(mode);
+  if (!three) three = initThree();
+  three?.resize();
+  say(`Reitti kohteeseen ${dest.name}. Matkaa ${spokenDist(route.total, false)}, arvioitu ajoaika ${fmtMin(route.duration).replace('min', 'minuuttia').replace(' h ', ' tuntia ')}.` + (nav.ghost ? ' Ajat ghostia vastaan.' : ''));
+  navUpdate();
+}
+function stopNav() {
+  nav = null; route = null; dest = null; ghostRec = null;
+  stopCamera(); try { speechSynthesis.cancel(); } catch {} try { wakeLock?.release(); } catch {}
+  document.body.classList.remove('driving');
+  $('drive').hidden = true; $('top').hidden = false; $('locate').hidden = false; $('status').hidden = false; $('result').hidden = true;
+  drawRoute(null); destMarker.remove(); ghostMarker.remove(); turnMarker.remove(); map.getSource('turn')?.setData(emptyLine);
+  follow = true; setMode(mode);
+  if (me) map.easeTo({ center: me.pos, zoom: 15.5, pitch: 0, bearing: 0, duration: 800 });
+}
+function navUpdate() {
+  if (!nav || nav.done || !route || !me) return;
+  const t = (Date.now() - nav.start) / 1000;
+  // Tilastot
+  if (me.acc < 40) { const d = dist(nav.lastPos, me.pos); if (d > .5 && d < 300) nav.dist += d; nav.lastPos = me.pos; }
+  if (me.speed < 70 && me.acc < 30) nav.vmax = Math.max(nav.vmax, me.speed);
+  if (t - nav.lastRec >= 1) { nav.track.push([+t.toFixed(1), +me.pos[0].toFixed(6), +me.pos[1].toFixed(6)]); nav.lastRec = t; }
+  // Näytettävä sijainti liukuu uuteen pisteeseen
+  nav.dispFrom = nav.disp.slice(); nav.dispTo = me.pos; nav.dispT = performance.now();
+  // Reitillä eteneminen
+  const pr = route.project(me.pos, nav.hasProj ? nav.progress : null);
+  nav.hasProj = true; nav.progress = pr.d; nav.off = pr.off;
+  const ahead = route.man.filter(m => m.d > nav.progress + 3);
+  nav.next = ahead[0]; nav.then = ahead[1] && ahead[1].d - ahead[0].d < 250 ? ahead[1] : null;
+  nav.toNext = Math.max(0, (nav.next ? nav.next.d : route.total) - nav.progress);
+  nav.remaining = Math.max(0, route.total - nav.progress);
+  nav.eta = new Date(Date.now() + route.duration * nav.remaining / Math.max(1, route.total) * 1000);
+  // Ghost-ero
+  if (nav.ghost) {
+    const g = nav.ghost.track, lo = Math.max(0, (nav.ghostIdx ?? 0) - 10), hi = nav.ghostIdx == null ? g.length - 1 : Math.min(g.length - 1, nav.ghostIdx + 300);
+    let bi = -1, bd = 1e9; for (let i = lo; i <= hi; i++) { const d = dist(me.pos, [g[i][1], g[i][2]]); if (d < bd) { bd = d; bi = i; } }
+    if (bi >= 0 && bd < 70) { nav.ghostIdx = bi; nav.ghostDelta = t - g[bi][0]; }
+  }
+  announce();
+  drawRoute(route, nav.progress);
+  updateTurnOnMap();
+  updateHud();
+  // Kamera seuraa
+  const h = heading(), z = clamp(18 - me.speed * .06, 16, 18);
+  map.easeTo({ center: me.pos, bearing: h, pitch: mode === 'ar' ? 0 : 60, zoom: mode === 'ar' ? 16.5 : z, duration: 900, easing: x => x, offset: [0, mode === 'ar' ? 0 : map.getContainer().clientHeight * .22] });
+  puck.setRotation(h);
+  // Perillä?
+  if (dist(me.pos, dest.pos) < 30 || (nav.remaining < 25 && pr.off < 40)) return finish();
+  // Uudelleenreititys
+  if (pr.off > 55 && me.acc < 35) { if (++nav.offCount >= 3 && Date.now() - nav.lastReroute > 15000) reroute(); } else nav.offCount = 0;
+}
+async function reroute() {
+  nav.lastReroute = Date.now(); say('Lasketaan uusi reitti.'); $('bText').textContent = 'Lasketaan uutta reittiä…';
+  try { const keep = route.duration; route = await fetchRoute(me.pos, dest.pos); nav.hasProj = false; nav.announced.clear(); nav.offCount = 0; void keep; navUpdate(); }
+  catch { toast('Uutta reittiä ei saatu, yritetään pian uudelleen.'); }
+}
+function updateTurnOnMap() {
+  const m = route.man.find(m => m.d > nav.progress + 2 && !m.straight && !m.arrive);
+  const src = map.getSource('turn');
+  if (m && m.d - nav.progress < 500) {
+    const a = Math.max(nav.progress, m.d - 35), b = Math.min(route.total, m.d + 28);
+    src?.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: route.segment(a, b) } });
+    turnMarker.setLngLat(route.pt(b)).setRotation(route.brg(b - 3, 3)); if (!turnMarker._map) turnMarker.addTo(map);
+  } else { src?.setData(emptyLine); turnMarker.remove(); }
+}
+
+// ================= Ääni =================
+function say(t) {
+  if (!voiceOn || !window.speechSynthesis) return;
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'fi-FI'; const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('fi')); if (v) u.voice = v; speechSynthesis.speak(u); } catch {}
+}
+function spokenDist(m, gen) {
+  if (m < 1000) { const r = m < 200 ? Math.round(m / 10) * 10 : Math.round(m / 50) * 50; return r + (gen ? ' metrin' : ' metriä'); }
+  const k = Math.round(m / 100) / 10; return String(k).replace('.', ',') + (gen ? ' kilometrin' : ' kilometriä');
+}
+function announce() {
+  const m = nav.next; if (!m) return;
+  const ths = me.speed > 16 ? [1000, 400, 120] : [300, 70], d = nav.toNext;
+  const crossed = ths.filter(t => d <= t); if (!crossed.length) return;
+  const th = Math.min(...crossed), key = m.d + '-' + th;
+  if (nav.announced.has(key)) return;
+  crossed.forEach(t => nav.announced.add(m.d + '-' + t));
+  if (th === ths[ths.length - 1]) say(m.arrive ? 'Määränpää edessä.' : m.spoken);
+  else say(`${spokenDist(d, true)} päästä: ${m.spoken}.`);
+}
+
+// ================= HUD =================
+const arrowSvg = (ang, col = '#fff') => {
+  const a = clamp(ang, -150, 150), rad = a * DEG, ex = Math.sin(rad) * 26, ey = -Math.cos(rad) * 26 - 8;
+  const hx = Math.sin(rad), hy = -Math.cos(rad), px = -hy, py = hx;
+  const tip = [ex + hx * 14, ey + hy * 14], l = [ex + px * 13, ey + py * 13], r = [ex - px * 13, ey - py * 13];
+  const straight = Math.abs(a) < 15;
+  return `<path d="M0 40 L0 ${straight ? ey : -8} ${straight ? '' : `Q0 -18 ${ex} ${ey}`}" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M${tip} L${l} L${r}Z" fill="${col}" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`;
+};
+const roundSvg = '<circle cx="0" cy="-6" r="17" fill="none" stroke="#fff" stroke-width="9"/><path d="M0 40V12" stroke="#fff" stroke-width="11" stroke-linecap="round"/>';
+const flagSvg = '<path d="M-18 40V-38" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M-15-38h38l-8 14 8 14h-38z" fill="#fff"/>';
+const iconFor = m => !m || m.arrive ? flagSvg : (m.type === 'roundabout' || m.type === 'rotary') ? roundSvg : arrowSvg(m.straight ? 0 : m.ang);
+let lastKey = '';
+function updateHud() {
+  $('bDist').textContent = fmtDist(nav.toNext);
+  const key = (nav.next?.text || '') + '|' + (nav.then?.text || '');
+  if (key !== lastKey) {
+    lastKey = key;
+    $('bIcon').innerHTML = iconFor(nav.next);
+    $('bText').textContent = nav.next ? nav.next.text : '';
+    $('bThen').hidden = !nav.then; $('banner').classList.toggle('then', !!nav.then);
+    if (nav.then) $('bThen').innerHTML = `Sitten <svg viewBox="-50 -50 100 100">${iconFor(nav.then)}</svg> ${esc(nav.then.text)}`;
+  }
+  $('spdV').textContent = kmh(me.speed);
+  $('etaV').textContent = fmtClock(nav.eta);
+  $('remV').textContent = fmtDist(nav.remaining) + ' · ' + fmtMin(route.duration * nav.remaining / Math.max(1, route.total));
+  const gc = $('ghostChip');
+  if (nav.ghost && nav.ghostDelta != null) {
+    const dl = nav.ghostDelta, behind = dl > 0; gc.hidden = false;
+    gc.textContent = Math.abs(dl) < 1 ? 'Tasoissa ghostin kanssa' : behind ? `Ghost ${fmtDur(dl)} edellä` : `Olet ${fmtDur(dl)} edellä`;
+    gc.style.background = behind ? 'rgba(220,40,60,.9)' : 'rgba(30,170,100,.92)';
+  } else gc.hidden = true;
+}
+const modeIcons = {
+  split: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 12h16"/></svg>',
+  ar: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+};
+function setMode(m) {
+  mode = m; $('views').className = nav ? m : 'split';
+  $('modeB').innerHTML = modeIcons[{ split: 'ar', ar: 'map', map: 'split' }[m]];
+  setTimeout(() => { map.resize(); three?.resize(); }, 50);
+}
+$('modeB').onclick = () => { setMode({ split: 'ar', ar: 'map', map: 'split' }[mode]); if (nav) navUpdate(); };
+
+// ================= Kamera =================
+let stream = null;
+async function startCamera() {
+  const msg = $('arMsg');
+  if (!navigator.mediaDevices?.getUserMedia) { msg.hidden = false; msg.textContent = 'Kamera ei ole käytettävissä tässä selaimessa. Nuolet näkyvät silti.'; return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    $('video').srcObject = stream; await $('video').play().catch(() => {});
+    msg.hidden = true;
+  } catch (e) { msg.hidden = false; msg.textContent = 'Kameraa ei saatu käyttöön (' + e.name + '). Salli kamera, niin AR-nuolet näkyvät tien päällä.'; }
+}
+function stopCamera() { stream?.getTracks().forEach(t => t.stop()); stream = null; $('video').srcObject = null; }
+
+// ================= AR (three.js) =================
+let three = null;
+function initThree() {
+  const T = window.THREE;
+  if (!T) { $('arMsg').hidden = false; $('arMsg').textContent = 'AR-kirjasto ei latautunut.'; return null; }
+  const cv = $('ar');
+  const ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  ren.setPixelRatio(Math.min(2, devicePixelRatio || 1)); ren.setClearColor(0x000000, 0);
+  const scene = new T.Scene();
+  const cam = new T.PerspectiveCamera(62, 1, .3, 1500);
+  const CAM_H = 1.3;
+  const mat = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false });
+  const mCy = mat(0x35d6ff, .8), mYe = mat(0xffcc1a, .9), mTurn = mat(0xffd21f, .95), mGhost = mat(0xa266ff, .5), mFlag = mat(0x2bd47d, .95), mPole = mat(0xffffff, .95);
+  const chev = new T.Shape(); chev.moveTo(0, 1.25); chev.lineTo(1.9, -.75); chev.lineTo(1.25, -1.35); chev.lineTo(0, -.05); chev.lineTo(-1.25, -1.35); chev.lineTo(-1.9, -.75); chev.closePath();
+  const chevG = new T.ShapeGeometry(chev); chevG.scale(1.1, 1.5, 1); chevG.rotateX(-Math.PI / 2 + .15);
+  const pool = Array.from({ length: 18 }, () => { const m = new T.Mesh(chevG, mCy); scene.add(m); return m; });
+  const arr = new T.Shape(); arr.moveTo(-.55, -2.2); arr.lineTo(.55, -2.2); arr.lineTo(.55, .4); arr.lineTo(1.6, .4); arr.lineTo(0, 2.2); arr.lineTo(-1.6, .4); arr.lineTo(-.55, .4); arr.closePath();
+  const turn = new T.Group(), turnM = new T.Mesh(new T.ShapeGeometry(arr), mTurn); turn.add(turnM); scene.add(turn);
+  const outline = new T.Mesh(new T.ShapeGeometry(arr), mat(0x000000, .35)); outline.scale.set(1.12, 1.08, 1); outline.position.z = -.05; turnM.add(outline);
+  const flag = new T.Group();
+  const pole = new T.Mesh(new T.BoxGeometry(.2, 7, .2), mPole); pole.position.y = 3.5; flag.add(pole);
+  const cloth = new T.Mesh(new T.PlaneGeometry(3, 1.8), mFlag); cloth.position.set(1.6, 6, 0); flag.add(cloth); scene.add(flag);
+  const ghost = new T.Group();
+  const gb = new T.Mesh(new T.BoxGeometry(1.8, .8, 4.4), mGhost); gb.position.y = .6; ghost.add(gb);
+  const gc = new T.Mesh(new T.BoxGeometry(1.5, .6, 2.2), mGhost); gc.position.set(0, 1.3, .2); ghost.add(gc); scene.add(ghost);
+
+  // Laitteen asento → kameran kierto (kuten three.js DeviceOrientationControls)
+  const zee = new T.Vector3(0, 0, 1), eul = new T.Euler(), q0 = new T.Quaternion(), q1 = new T.Quaternion(-Math.sqrt(.5), 0, 0, Math.sqrt(.5));
+  const qDev = new T.Quaternion(), qYaw = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), fwd = new T.Vector3();
+  let yawOff = null; // asteina: todellinen suunta − laitteen suunta
+  const pos = (o, p, y) => { const e = enu(o, p); return [e[0], y, -e[1]]; };
+  return {
+    resize() { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w > h ? 45 : 64; cam.updateProjectionMatrix(); },
+    render() {
+      if (!nav || !route || !cv.clientWidth) return;
+      // Asento
+      const scr = (screen.orientation?.angle ?? window.orientation ?? 0) * DEG;
+      if (orient.ok) {
+        eul.set(orient.beta * DEG, orient.alpha * DEG, -orient.gamma * DEG, 'YXZ');
+        qDev.setFromEuler(eul); qDev.multiply(q1); qDev.multiply(q0.setFromAxisAngle(zee, -scr));
+      } else qDev.set(0, 0, 0, 1);
+      fwd.set(0, 0, -1).applyQuaternion(qDev);
+      const devB = Math.atan2(fwd.x, -fwd.z) / DEG;
+      // Suunnan lähde: ajossa GPS-kulkusuunta (auton metalli häiritsee kompassia), muuten kompassi
+      let target = null, src = '';
+      if (me.course != null && me.speed > 4) { target = me.course; src = 'GPS-suunta'; }
+      else if (compass != null) { target = compass; src = 'kompassi'; }
+      else if (!orient.ok) { target = route.brg(nav.progress + 5, 5); src = 'reitti'; }
+      if (target != null && Math.abs(fwd.y) < .85) {
+        const want = angDiff(target, devB);
+        yawOff = yawOff == null ? want : yawOff + angDiff(yawOff, want) * (src === 'GPS-suunta' ? .03 : .08);
+      }
+      $('calib').hidden = false; $('calib').textContent = 'Suunta: ' + (src || 'odottaa');
+      qYaw.setFromAxisAngle(Y, (yawOff || 0) * DEG);
+      cam.quaternion.copy(qYaw).multiply(qDev);
+      cam.position.set(0, 0, 0);
+      // Sijainti liukuu GPS-pisteiden välillä
+      const f = clamp((performance.now() - nav.dispT) / 1000, 0, 1);
+      nav.disp = [nav.dispFrom[0] + (nav.dispTo[0] - nav.dispFrom[0]) * f, nav.dispFrom[1] + (nav.dispTo[1] - nav.dispFrom[1]) * f];
+      const o = nav.disp, ground = -CAM_H;
+      const pd = route.project(o, nav.progress).d;
+      // Polkunuolet tielle
+      const turns = route.man.filter(m => !m.straight && !m.arrive);
+      let i = 0;
+      for (let d = Math.ceil((pd + 6) / 10) * 10; d < Math.min(route.total, pd + 200) && i < pool.length; d += 10, i++) {
+        const m = pool[i], b = route.brg(d, 4), p = pos(o, route.pt(d), ground + .1);
+        m.visible = true; m.position.set(...p); m.rotation.y = -b * DEG;
+        m.material = route.curv(d) > .6 || turns.some(t => Math.abs(t.d - d) < 30) ? mYe : mCy;
+      }
+      for (; i < pool.length; i++) pool[i].visible = false;
+      // Iso kääntymisnuoli
+      const nm = route.man.find(m => m.d > pd + 2);
+      turn.visible = !!nm && !nm.straight && !nm.arrive && nm.d - pd < 300;
+      if (turn.visible) {
+        turn.position.set(...pos(o, route.pt(nm.d), ground + 4.5));
+        turn.rotation.set(0, -route.brg(nm.d - 14, 10) * DEG, 0);
+        turnM.rotation.z = -clamp(nm.ang, -110, 110) * DEG;
+        const s = clamp((nm.d - pd) / 50, 1, 3); turn.scale.set(s, s, s);
+      }
+      flag.visible = route.total - pd < 300;
+      if (flag.visible) { flag.position.set(...pos(o, dest.pos, ground)); flag.rotation.y = -heading() * DEG; }
+      ghost.visible = false;
+      if (nav.ghost) {
+        const g = ghostAt((Date.now() - nav.start) / 1000);
+        if (g) { const p = pos(o, g.pos, ground); const dd = Math.hypot(p[0], p[2]); ghost.visible = dd > 4 && dd < 250; ghost.position.set(...p); ghost.rotation.y = -g.brg * DEG; }
+      }
+      ren.render(scene, cam);
+    },
+  };
+}
+function ghostAt(t) {
+  const g = nav.ghost.track; if (!g.length) return null;
+  if (t >= g[g.length - 1][0]) return { pos: [g[g.length - 1][1], g[g.length - 1][2]], brg: 0 };
+  let lo = 0, hi = g.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (g[m][0] <= t) lo = m; else hi = m; }
+  const f = clamp((t - g[lo][0]) / ((g[hi][0] - g[lo][0]) || 1), 0, 1), a = [g[lo][1], g[lo][2]], b = [g[hi][1], g[hi][2]];
+  return { pos: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], brg: bearing(a, b) };
+}
+
+// ================= Maali ja tulos =================
+const HK = 'ajoar-live-history-v1';
+let memHist = [];
+const loadHist = () => { try { return JSON.parse(localStorage.getItem(HK) || '[]'); } catch { return memHist; } };
+const saveHist = h => { memHist = h; try { localStorage.setItem(HK, JSON.stringify(h)); } catch { toast('Historiaa ei voitu tallentaa tähän selaimeen.'); } };
+function finish(manual) {
+  if (!nav || nav.done) return;
+  nav.done = true;
+  const actual = Math.max(1, (Date.now() - nav.start) / 1000), planned = nav.plannedDuration;
+  const distance = Math.max(nav.dist, manual ? nav.dist : route.total * .9);
+  const res = { id: Date.now(), name: dest.name, sub: dest.sub || '', dest: dest.pos, start: nav.track[0] ? [nav.track[0][1], nav.track[0][2]] : me.pos, date: nav.start, planned, actual, dist: distance, avg: distance / actual, max: nav.vmax, score: Math.round(planned / actual * 1000), track: nav.track };
+  const h = loadHist(), prev = h.filter(x => dist(x.dest, res.dest) < 200).map(x => x.actual), best = prev.length ? Math.min(...prev) : null;
+  const delta = actual - planned, early = delta <= 0;
+  let ghostHtml = '';
+  if (nav.ghost) {
+    const gd = actual - nav.ghost.actual, win = gd < 0;
+    ghostHtml = `<div class="gbox" style="background:${win ? 'rgba(43,212,125,.25)' : 'rgba(178,119,255,.28)'}"><svg viewBox="0 0 24 24" fill="${win ? '#2bd47d' : '#b277ff'}"><circle cx="12" cy="9" r="6"/><path d="M8 14l-2 8 6-3 6 3-2-8z"/></svg><div><strong>${win ? 'Voitit ghostin!' : 'Ghost voitti tällä kertaa'}</strong><div class="num" style="opacity:.8">${win ? '−' : '+'}${fmtDur(gd)} vs. ghost (${fmtDur(nav.ghost.actual)})</div></div></div>`;
+  }
+  $('result').innerHTML = `<div class="rin">
+    <div><svg viewBox="-50 -50 100 100" width="54" height="54">${flagSvg}</svg><div class="flag">PERILLÄ</div><h2>${esc(res.name)}</h2></div>
+    <div><div id="score" class="num">0</div><div class="sl">PISTETTÄ</div></div>
+    ${best !== null && actual < best ? '<div class="rec">Uusi ennätys tähän kohteeseen!</div>' : ''}
+    <div class="vs"><div><small>ETA</small><b class="num">${fmtClock(new Date(res.date + planned * 1000))}</b></div><hr><div><small>SAAVUIT</small><b class="num" style="color:${early ? 'var(--gr)' : '#ff9d3a'}">${fmtClock(new Date(res.date + actual * 1000))}</b></div></div>
+    <div class="delta num" style="color:${early ? 'var(--gr)' : '#ff9d3a'}">${early ? fmtDur(delta) + ' ennen arviota' : fmtDur(delta) + ' arviota myöhemmin'}</div>
+    <div class="grid">
+      <div class="st"><small>Keskinopeus</small><b class="num">${kmh(res.avg)}<span>km/h</span></b></div>
+      <div class="st"><small>Huippunopeus</small><b class="num">${kmh(res.max)}<span>km/h</span></b></div>
+      <div class="st"><small>Ajoaika</small><b class="num">${fmtDur(actual)}</b></div>
+      <div class="st"><small>Matka</small><b class="num">${fmtDist(distance)}</b></div>
+    </div>
+    ${ghostHtml}
+    <button class="big prim" id="saveB">Tallenna historiaan</button>
+    <button class="big sec" id="doneB">Valmis</button>
+  </div>`;
+  $('result').hidden = false; $('result').scrollTop = 0;
+  say('Olet perillä. ' + (nav.ghost ? (actual < nav.ghost.actual ? 'Voitit ghostin!' : 'Ghost oli nopeampi.') : `Pisteet ${res.score}.`));
+  const t0 = performance.now(), sc = $('score');
+  const anim = now => { const f = Math.min(1, (now - t0) / 1300); sc.textContent = Math.round(res.score * (1 - (1 - f) ** 3)); if (f < 1) requestAnimationFrame(anim); };
+  requestAnimationFrame(anim);
+  $('saveB').onclick = () => { saveHist([res, ...loadHist()].slice(0, 100)); $('saveB').textContent = 'Tallennettu historiaan'; $('saveB').disabled = true; };
+  $('doneB').onclick = stopNav;
+}
+$('stopB').onclick = () => {
+  if (!nav) return;
+  if (nav.remaining != null && nav.remaining < 400) finish(true);
+  else if (nav.confirm && Date.now() - nav.confirm < 3000) stopNav();
+  else { nav.confirm = Date.now(); toast('Paina uudelleen lopettaaksesi ajon. Alle 400 m päässä kohteesta saat tuloksen.', 3000); }
+};
+
+// ================= Historia =================
+function openHistory() {
+  const h = loadHist();
+  const isBest = x => { const same = h.filter(y => dist(y.dest, x.dest) < 200); return same.length > 1 && Math.min(...same.map(y => y.actual)) === x.actual; };
+  $('hlist').innerHTML = h.length ? h.map((x, i) => {
+    const d = new Date(x.date), best = isBest(x);
+    return `<div class="hi"><div class="top"><div class="tr${best ? ' best' : ''}"><svg viewBox="0 0 24 24" fill="currentColor">${best ? '<path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Z"/>' : '<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7h-2.5v-2h-9v2H5zm2.5 3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm9 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6ZM7.2 10h9.6l-1-3H8.2z"/>'}</svg></div>
+      <div><strong>${esc(x.name)}</strong><div class="meta">${d.toLocaleDateString('fi-FI')} ${fmtClock(d)} · ${fmtDist(x.dist)} · ⌀ ${kmh(x.avg)} · max ${kmh(x.max)} km/h</div></div>
+      <div class="tm"><b class="num">${fmtDur(x.actual)}</b><span>${Number(x.score) || 0} p</span></div></div>
+      <div class="acts"><button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Aja ghostia vastaan</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
+  }).join('') : '<div class="empty">Ei vielä ajoja. Aja johonkin ja tallenna tulos, niin voit myöhemmin ajaa saman reitin omaa ghostiasi vastaan.</div>';
+  $('hlist').querySelectorAll('.rp').forEach(b => b.onclick = () => { const x = h[+b.dataset.i]; $('history').hidden = true; if (me && dist(me.pos, x.start) > 500) toast('Ghost lähti eri paikasta. Se toimii parhaiten, kun aloitat samasta kohdasta.', 5000); planTo({ name: x.name, sub: x.sub, pos: x.dest }, x); });
+  $('hlist').querySelectorAll('.del').forEach(b => b.onclick = () => { if (b.dataset.sure) { h.splice(+b.dataset.del, 1); saveHist(h); openHistory(); } else { b.dataset.sure = 1; b.textContent = 'Poista?'; b.style.width = '84px'; } });
+  $('history').hidden = false;
+}
+$('histB').onclick = openHistory;
+$('hClose').onclick = () => $('history').hidden = true;
+$('locate').onclick = () => { follow = true; if (me) map.easeTo({ center: me.pos, zoom: Math.max(map.getZoom(), 15), duration: 600 }); else toast('Sijaintia ei vielä ole.'); };
+addEventListener('resize', () => three?.resize());
+
+// ================= Silmukka =================
+function loop() { if (nav && !nav.done && mode !== 'map' && three) three.render(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
