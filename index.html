@@ -226,9 +226,9 @@ const map = new maplibregl.Map({
   style: {
     version: 8,
     sources: {
-      sat: { type: 'raster', tiles: [TILE_SAT], tileSize: 256, maxzoom: 19, attribution: 'Kuvat © Esri, Maxar, Earthstar Geographics' },
-      roads: { type: 'raster', tiles: [TILE_ROADS], tileSize: 256, maxzoom: 19 },
-      labels: { type: 'raster', tiles: [TILE_LABELS], tileSize: 256, maxzoom: 19 },
+      sat: { type: 'raster', tiles: [TILE_SAT], tileSize: 256, maxzoom: 17, attribution: 'Kuvat © Esri, Maxar, Earthstar Geographics' },
+      roads: { type: 'raster', tiles: [TILE_ROADS], tileSize: 256, maxzoom: 17 },
+      labels: { type: 'raster', tiles: [TILE_LABELS], tileSize: 256, maxzoom: 17 },
     },
     layers: [
       { id: 'sat', type: 'raster', source: 'sat' },
@@ -236,7 +236,7 @@ const map = new maplibregl.Map({
       { id: 'labels', type: 'raster', source: 'labels' },
     ],
   },
-  center: [24.94, 60.17], zoom: 11, attributionControl: { compact: true }, pitchWithRotate: true,
+  center: [24.94, 60.17], zoom: 11, maxZoom: 18.2, attributionControl: { compact: true }, pitchWithRotate: true,
 });
 map.on('dragstart', () => { if (!nav) follow = false; });
 const emptyLine = { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } };
@@ -281,7 +281,7 @@ function onPos(p) {
   puck.setRotation(heading());
   $('status').hidden = !!nav || !!route;
   $('status').textContent = `Sijainti löytyi (±${Math.round(c.accuracy)} m). Hae kohde yläreunasta.`;
-  if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15.5 }); }
+  if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15 }); }
   else if (!nav && follow && !route) map.easeTo({ center: pos, duration: 600 });
   if (nav) navUpdate();
 }
@@ -502,7 +502,7 @@ function navUpdate() {
   updateTurnOnMap();
   updateHud();
   // Kamera seuraa
-  const h = heading(), d3 = mode === 'd3', z = d3 ? clamp(18.7 - me.speed * .07, 16.4, 18.7) : clamp(16.6 - me.speed * .03, 15, 16.6);
+  const h = heading(), d3 = mode === 'd3', z = d3 ? clamp(16.9 - me.speed * .03, 15.7, 16.9) : clamp(15.3 - me.speed * .025, 14, 15.3);
   map.easeTo({ center: me.pos, bearing: h, pitch: d3 ? 66 : 0, zoom: z, duration: 900, easing: x => x, offset: [0, map.getContainer().clientHeight * (d3 ? .24 : .15)] });
   updateArrows();
   puck.setRotation(h);
