@@ -550,6 +550,8 @@ body.searching #dialH,body.searching .grabh{display:none}
 #etaS{position:static;transform:none;margin-left:auto;max-width:55%}
 
 #etaV .ap,.pstats .ap{font-size:.55em;font-weight:600;margin-left:3px;letter-spacing:0;opacity:.8}
+
+#remV.saved{color:#30d158;font-weight:600}
 </style>
 </head>
 <body>
@@ -1338,7 +1340,7 @@ function updateHud() {
   const orig = new Date(nav.start + nav.plannedDuration * 1000), dm = Math.round((nav.eta - orig) / 60000), dl = $('dlt');
   dl.hidden = false; dl.textContent = dm === 0 ? '±0 min' : (dm < 0 ? '−' : '+') + Math.abs(dm) + ' min';
   dl.className = 'num ' + (dm < 0 ? 'early' : dm > 0 ? 'late' : '');
-  $('remV').textContent = 'arvio ' + fmtClock(orig);
+  { const rv = $('remV'), saved = -dm; rv.classList.toggle('saved', saved > 0); rv.textContent = saved > 0 ? `säästetty ${saved} min` : 'arvio ' + fmtClock(orig); }
   { const rem = Math.max(0, nav.remaining ?? (route.total - nav.progress)), sec = route.duration * rem / Math.max(1, route.total), mins = Math.round(sec / 60);
     if (mins >= 60) { $('eTm').textContent = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`; $('eTmU').textContent = 'h jäljellä'; }
     else { $('eTm').textContent = Math.max(mins, sec > 0 ? 1 : 0); $('eTmU').textContent = 'min'; }
@@ -1700,7 +1702,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v23b · kompassin automaattikalibrointi</div>`);
+  B.push(`<div id="ver2">v23c · aikaa säästetty</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
