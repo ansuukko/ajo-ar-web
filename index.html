@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cy);outline-off
 #map{position:absolute;inset:0}
 .maplibregl-ctrl-attrib{font-size:10px}
 body.driving .maplibregl-ctrl-bottom-right{display:none}
+body.driving #fuelB{display:none}
 
 /* Haku */
 #top{position:absolute;z-index:5;top:calc(12px + var(--sat));left:12px;right:12px;display:grid;gap:8px;max-width:560px}
@@ -299,6 +300,80 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
 .destM{width:30px;height:30px;border-radius:50%;background:var(--gr);border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .destM svg{width:16px;height:16px}
 .turnM svg{width:40px;height:40px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
+
+/* v18 */
+#status:not(.err){display:none}
+#top{top:auto;bottom:calc(12px + var(--sab));display:flex;flex-direction:column-reverse}
+#results{max-height:38vh}
+body:has(#preview:not([hidden])) #top{display:none}
+body:not(.driving) .maplibregl-ctrl-bottom-right{bottom:calc(112px + var(--sab))}
+#status.err{bottom:calc(124px + var(--sab))}
+.puck{width:52px;height:60px}.puck svg{width:52px;height:60px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+#lanes{position:absolute;z-index:5;left:96px;right:10px;top:calc(98px + var(--sat));max-width:560px;display:grid;justify-items:center;gap:3px;pointer-events:none}
+#lanes .lrow{display:flex;gap:3px;padding:5px 8px;border-radius:14px;background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#lanes i{display:grid;place-items:center;width:34px;height:40px;border-radius:9px}
+#lanes i.ok{background:rgba(53,214,255,.28)}
+#lanes svg{width:30px;height:34px}
+#lanes small{background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:800;font-size:12.5px;padding:2px 10px;border-radius:10px}
+body.lanes #camChip{top:calc(170px + var(--sat))}
+#segChip{position:absolute;z-index:5;left:10px;top:calc(100px + var(--sat));display:flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:18px;background:rgba(255,138,31,.75);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:800;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:calc(100% - 20px)}
+body.lanes #segChip{top:calc(160px + var(--sat))}
+#segChip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}#segChip small{font-weight:700;opacity:.85}
+#locate{bottom:calc(124px + var(--sab))}
+#fuelB{position:absolute;z-index:4;right:12px;bottom:calc(186px + var(--sab));width:52px;height:52px;border-radius:50%;background:var(--panel);backdrop-filter:blur(12px);display:grid;place-items:center}
+#fuelD{position:absolute;z-index:5;right:12px;bottom:calc(146px + var(--sab));width:48px;height:48px;border-radius:50%;background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#fuelB svg,#fuelD svg{width:24px;height:24px}
+.achg{display:grid;gap:8px}
+.ach{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);opacity:.75}
+.ach.on{background:linear-gradient(90deg,rgba(255,210,31,.2),rgba(255,255,255,.06));opacity:1}
+.ach>b{font-size:30px;line-height:1;flex:none;width:40px;text-align:center;filter:grayscale(1)}
+.ach.on>b{filter:none}
+.ach strong{display:block;font-size:15px}.ach small{display:block;color:var(--mut);font-size:12.5px;font-weight:600}
+.ach em{display:block;font-style:normal;font-size:12px;font-weight:800;color:var(--mut);margin-top:2px}.ach.on em{color:#ffd21f}
+.ach .bar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:5px;overflow:hidden}.ach .bar i{display:block;height:100%;background:var(--cy)}
+.wxsum{display:flex;gap:12px;align-items:center;border-radius:14px;padding:12px 14px}
+.wxsum b{font-size:28px}.wxsum strong{display:block}.wxsum small{color:var(--mut);font-weight:600;font-size:12.5px}
+.wxl{display:grid;gap:6px;margin-top:8px}
+.wxr{display:grid;grid-template-columns:74px 30px 44px 1fr;align-items:center;gap:6px;background:rgba(255,255,255,.05);border-radius:12px;padding:8px 10px}
+.wxr .wk{font-weight:800;font-size:14px}.wxr .wk small{display:block;color:var(--mut);font-weight:600;font-size:11.5px}
+.wxr>b{font-size:22px}.wxr .wt{font:800 22px/1 "Barlow Condensed",sans-serif}.wxr .wd{font-size:13px;font-weight:600;color:#dfe6ec}
+.wxr em{display:block;font-style:normal;font-weight:800;font-size:12px;margin-top:2px}.wxr em.w1{color:#ffd21f}.wxr em.w2{color:#ff9d3a}.wxr em.w3{color:#ff4d5e}
+.achnew{display:grid;gap:6px;text-align:left}
+.achnew .ach{opacity:1;background:linear-gradient(90deg,rgba(255,210,31,.25),rgba(255,255,255,.06))}.achnew .ach>b{filter:none}
+#replay{position:absolute;z-index:22;left:0;right:0;bottom:0;pointer-events:none;display:flex;justify-content:center}
+#replay[hidden]{display:none}
+.rpp{pointer-events:auto;width:100%;max-width:560px;background:rgba(20,26,36,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:22px 22px 0 0;padding:12px 14px calc(12px + var(--sab));display:grid;gap:8px;box-shadow:0 -10px 30px rgba(0,0,0,.5);max-height:62vh;overflow-y:auto}
+.rph{display:flex;align-items:center;justify-content:space-between;gap:8px}.rph b{font:800 22px/1.1 "Barlow Condensed",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rpCh{touch-action:none}
+#rpRead{text-align:center;color:var(--mut);font-weight:700;font-size:14px}#rpRead b{color:#fff}
+#rpSl{width:100%;accent-color:#35d6ff}
+.rpc{display:flex;gap:8px;align-items:center}.rpc .big{width:56px;flex:none;min-height:46px;font-size:20px}.rpc .seg{flex:1}
+#rpF.on{background:rgba(53,214,255,.3)}
+.rleg{display:flex;gap:10px;justify-content:center;color:var(--mut);font-weight:700;font-size:12px;flex-wrap:wrap}.rleg i{display:inline-block;width:14px;height:5px;border-radius:2px;margin-right:4px;vertical-align:middle}
+body.replaying #top,body.replaying #status,body.replaying #locate,body.replaying #preview,body.replaying #fuelB,body.replaying .puck{visibility:hidden}
+body.night .maplibregl-ctrl-attrib{opacity:.6}
+.ntseg{flex:1;margin-left:auto;max-width:210px}
+@media (orientation:landscape) and (max-height:560px){
+ #spd{left:calc(10px + env(safe-area-inset-left))}
+ #banner{left:calc(96px + env(safe-area-inset-left));right:auto;width:min(46vw,470px)}
+ #lanes{left:calc(96px + env(safe-area-inset-left));right:auto;width:min(46vw,470px)}
+ #hud{left:calc(10px + env(safe-area-inset-left));right:auto;width:min(50vw,560px)}
+ #warm{left:calc(10px + env(safe-area-inset-left));right:auto;width:min(50vw,560px);bottom:calc(84px + var(--sab))}
+ #camChip{top:calc(10px + var(--sat));right:calc(10px + env(safe-area-inset-right))}
+ body.lanes #camChip{top:calc(10px + var(--sat))}
+ #segChip{top:auto;bottom:calc(86px + var(--sab));left:auto;right:calc(70px + env(safe-area-inset-right))}
+ body.lanes #segChip{top:auto}
+ #fuelD{bottom:calc(76px + var(--sab));right:calc(12px + env(safe-area-inset-right))}
+ #recB{bottom:calc(136px + var(--sab));right:calc(12px + env(safe-area-inset-right))}
+ #emoFeed{bottom:calc(84px + var(--sab));left:auto;right:calc(70px + env(safe-area-inset-right))}
+ #menu{justify-content:flex-start;padding-left:env(safe-area-inset-left)}
+ #sheet{max-width:440px;max-height:96vh}
+ #top{max-width:440px;left:calc(12px + env(safe-area-inset-left))}
+ #preview{max-width:440px;max-height:calc(100vh - 24px);overflow-y:auto;left:calc(12px + env(safe-area-inset-left))}
+ #replay{justify-content:flex-start;top:0}
+ .rpp{max-width:min(46vw,460px);max-height:100vh;height:100%;border-radius:0 22px 22px 0;align-content:start;padding-left:calc(14px + env(safe-area-inset-left))}
+ .rin{max-width:640px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -319,6 +394,7 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
     <div id="dial"></div>
   </div>
   <div id="status">Haetaan sijaintia…</div>
+  <button id="fuelB" aria-label="Lähin polttoaineasema"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h7A1.5 1.5 0 0 1 14 3.5V20h1v2H3v-2h1zM6 4v6h6V4z"/><path d="M15 6.5 16.4 5l3.1 3.1c.3.3.5.7.5 1.1V17a2.5 2.5 0 0 1-5 0v-3h-1v-2h2a1 1 0 0 1 1 1v4a.5.5 0 0 0 1 0v-5.5a2 2 0 0 1-1.6-2V8.1z"/></svg></button>
   <button id="locate" aria-label="Keskitä omaan sijaintiin"><svg viewBox="0 0 24 24" fill="#35d6ff"><path d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg></button>
 
   <div id="preview" hidden></div>
@@ -328,6 +404,9 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
     <div id="banner">
       <div id="bMain"><svg id="bIcon" viewBox="-50 -50 100 100"></svg><div class="bcol"><div id="bDist" class="num">–</div><div id="bText"></div><div id="bThen" hidden></div></div></div>
     </div>
+    <div id="lanes" hidden></div>
+    <div id="segChip" hidden></div>
+    <button id="fuelD" aria-label="Lähin polttoaineasema"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h7A1.5 1.5 0 0 1 14 3.5V20h1v2H3v-2h1zM6 4v6h6V4z"/><path d="M15 6.5 16.4 5l3.1 3.1c.3.3.5.7.5 1.1V17a2.5 2.5 0 0 1-5 0v-3h-1v-2h2a1 1 0 0 1 1 1v4a.5.5 0 0 0 1 0v-5.5a2 2 0 0 1-1.6-2V8.1z"/></svg></button>
     <div id="ghostChip" hidden></div>
     <div id="mpChip" hidden></div>
     <div id="camChip" hidden></div>
@@ -350,6 +429,7 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
     <div class="hhead"><h2>Historia</h2><button class="chip" id="hClose">Sulje</button></div>
     <div id="hlist"></div>
   </div>
+  <div id="replay" hidden><div class="rpp"><div class="rph"><b id="rpT">Uusinta</b><button class="chip" id="rpX">Sulje</button></div><div id="rpCh"></div><div id="rpRead"></div><input type="range" id="rpSl" min="0" max="1000" value="0" aria-label="Uusinnan kohta"><div class="rpc"><button class="big prim" id="rpPlay" aria-label="Toista tai tauko">⏸</button><div class="seg" id="rpSp"></div><button class="smallb on" id="rpF">Seuraa</button></div><div class="rleg" id="rpLeg"></div></div></div>
   <div id="toast" hidden></div>
 </div>
 
@@ -428,6 +508,11 @@ map.on('load', () => {
   map.addSource('mask', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[-10, 40], [60, 40], [60, 80], [-10, 80], [-10, 40]], ...FISE_HOLES] } } });
   map.addLayer({ id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#0b1016', 'fill-opacity': .94 } });
   map.addLayer({ id: 'maskEdge', type: 'line', source: 'mask', paint: { 'line-color': '#35d6ff', 'line-opacity': .35, 'line-width': 1.2 } });
+  map.addSource('segs', { type: 'geojson', data: emptyFC });
+  map.addLayer({ id: 'segs', type: 'line', source: 'segs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ff9d3a', 'line-width': 5, 'line-opacity': .8, 'line-dasharray': [1.2, 1.2] } });
+  map.addSource('replay', { type: 'geojson', data: emptyFC });
+  map.addLayer({ id: 'replay', type: 'line', source: 'replay', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': 7 } });
+  setTimeout(() => { drawSegs(); applyNight(true); }, 0);
   map.addSource('route', { type: 'geojson', data: emptyLine });
   map.addSource('turn', { type: 'geojson', data: emptyLine });
   map.addSource('ghostTrack', { type: 'geojson', data: emptyLine });
@@ -468,14 +553,14 @@ function onPos(p) {
   me = { pos, acc: c.accuracy, speed: Math.max(0, speed || 0), course, t };
   if (!nav) { puck.setLngLat(pos); puck.setRotation(heading()); }
   if (!puck._map) puck.addTo(map);
-  $('status').hidden = !!nav || !!route;
-  $('status').textContent = `Sijainti löytyi (±${Math.round(c.accuracy)} m). Hae kohde yläreunasta tai paina karttaa pitkään.`;
+  $('status').hidden = !!nav || !!route; $('status').classList.remove('err');
+  $('status').textContent = `Sijainti löytyi (±${Math.round(c.accuracy)} m). Hae kohde tai paina karttaa pitkään.`;
   if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15 }); }
   else if (!nav && follow && !route) map.easeTo({ center: pos, duration: 600 });
   if (nav) navUpdate();
 }
 function onPosErr(e) {
-  $('status').hidden = false;
+  $('status').hidden = false; $('status').classList.add('err');
   $('status').textContent = e.code === 1 ? 'Sijainti on estetty. Salli sijainti selaimen asetuksista (iPhone: Asetukset → Safari → Sijainti).' : 'Sijaintia ei saatu: ' + e.message;
 }
 if ('geolocation' in navigator) navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
@@ -601,7 +686,8 @@ function buildRoute(r) {
     let ang = MODS[m.modifier] ?? angDiff(m.bearing_before || 0, m.bearing_after || 0);
     if (type === 'arrive') ang = 0;
     if ((type === 'new name' || type === 'continue' || type === 'depart') && Math.abs(ang) < 30) return; // ei käännöstä
-    rt.man.push({ d: cum[bi], ang, type, text: stepText(s), spoken: stepText(s).replace(':', ','), arrive: type === 'arrive', straight: Math.abs(ang) < 25 && type !== 'arrive' && !type.startsWith('roundabout') && type !== 'rotary' });
+    const lanes = type === 'arrive' ? null : goodLanes(s.intersections?.[0]?.lanes), lh = laneHint(lanes);
+    rt.man.push({ d: cum[bi], ang, type, lanes, laneHint: lh, text: stepText(s), spoken: stepText(s).replace(':', ',') + (lh ? '. ' + lh : ''), arrive: type === 'arrive', straight: Math.abs(ang) < 25 && type !== 'arrive' && !type.startsWith('roundabout') && type !== 'rotary' });
   });
   if (!rt.man.length || !rt.man[rt.man.length - 1].arrive) rt.man.push({ d: total, ang: 0, type: 'arrive', text: 'Saavut määränpäähän', spoken: 'Olet perillä', arrive: true });
   addCurves(rt);
@@ -628,12 +714,13 @@ function addCurves(rt) {
   rt.man.sort((a, b) => a.d - b.d);
   rt.curves = curves.length;
 }
-async function fetchRoute(from, to) {
-  const r = await fetch(`${OSRM}${from[0].toFixed(6)},${from[1].toFixed(6)};${to[0].toFixed(6)},${to[1].toFixed(6)}?overview=full&geometries=geojson&steps=true&annotations=maxspeed`);
+async function fetchRoute(from, to, via) {
+  const r = await fetch(`${OSRM}${from[0].toFixed(6)},${from[1].toFixed(6)};${via ? via.pos[0].toFixed(6) + ',' + via.pos[1].toFixed(6) + ';' : ''}${to[0].toFixed(6)},${to[1].toFixed(6)}?overview=full&geometries=geojson&steps=true&annotations=maxspeed`);
   if (!r.ok) throw new Error('reitityspalvelu vastasi ' + r.status);
   const j = await r.json();
   if (j.code !== 'Ok' || !j.routes?.length) throw new Error('reittiä ei löytynyt');
   const rt = buildRoute(j.routes[0]);
+  if (via) rt.man.forEach(m => { if (m.arrive && m.d < rt.total - 60) Object.assign(m, { arrive: false, type: 'via', ang: 0, straight: true, lanes: null, text: 'Pysähdys: ' + via.name, spoken: 'Tankkausasema ' + via.name }); });
   fetchCameras(rt).catch(() => {});
   return rt;
 }
@@ -703,7 +790,7 @@ async function startNav(warm = false) {
 function goNow() {
   if (!nav || !nav.warm) return;
   const p = nav.pd ?? nav.progress;
-  Object.assign(nav, { warm: false, start: Date.now(), vmax: 0, dist: 0, track: [], lastRec: 0, lastPos: me.pos, plannedDuration: route.duration * Math.max(0, route.total - p) / Math.max(1, route.total), ghostIdx: null });
+  Object.assign(nav, { warm: false, wasWarm: true, segSt: {}, start: Date.now(), vmax: 0, dist: 0, track: [], lastRec: 0, lastPos: me.pos, plannedDuration: route.duration * Math.max(0, route.total - p) / Math.max(1, route.total), ghostIdx: null });
   $('warm').hidden = true;
   say(`Ajo alkaa. Matkaa ${spokenDist(Math.max(0, route.total - p), false)}.`);
   navUpdate();
@@ -711,7 +798,7 @@ function goNow() {
 function stopNav() {
   if (mp) mpLeave(true);
   $('warm').hidden = true;
-  (nav?.ghosts || []).forEach(x => x.marker?.remove()); showCams(null); othersCars = []; map.getSource('cars3d')?.setData(emptyFC); puckEl.style.visibility = ''; $('camChip').hidden = true; $('recB').hidden = true;
+  (nav?.ghosts || []).forEach(x => x.marker?.remove()); showCams(null); othersCars = []; map.getSource('cars3d')?.setData(emptyFC); puckEl.style.visibility = ''; $('camChip').hidden = true; $('recB').hidden = true; $('lanes').hidden = true; $('segChip').hidden = true; document.body.classList.remove('lanes'); laneKey = '';
   nav = null; route = null; dest = null; ghostRec = null;
   try { speechSynthesis.cancel(); } catch {} try { wakeLock?.release(); } catch {}
   document.body.classList.remove('driving');
@@ -727,6 +814,7 @@ function navUpdate() {
   // Tilastot
   if (nav.warm) { nav.lastPos = me.pos; } else if (me.acc < 40) { const d = dist(nav.lastPos, me.pos); if (d > .5 && d < 300) nav.dist += d; nav.lastPos = me.pos; }
   if (!nav.warm && me.speed < 70 && me.acc < 30) nav.vmax = Math.max(nav.vmax, me.speed);
+  if (!nav.warm && t - nav.lastRec >= 1) { const L = route.limitAt?.(nav.pd ?? nav.progress); if (L) { nav.lim = true; if (kmh(me.speed) > L + 5 && me.speed < 70 && me.acc < 30) nav.overT = (nav.overT || 0) + 1; } if (isLand()) nav.land = true; }
   if (!nav.warm && t - nav.lastRec >= 1) { nav.track.push([+t.toFixed(1), +me.pos[0].toFixed(6), +me.pos[1].toFixed(6), +(me.speed < 70 ? me.speed : 0).toFixed(1)]); nav.lastRec = t; }
   // Näytettävä sijainti liukuu uuteen pisteeseen
   nav.dispFrom = nav.disp.slice(); nav.dispTo = me.pos; nav.dispT = performance.now();
@@ -746,6 +834,8 @@ function navUpdate() {
     let bi = -1, bd = 1e9; for (let i = lo; i <= hi; i++) { const d = dist(me.pos, [g[i][1], g[i][2]]); if (d < bd) { bd = d; bi = i; } }
     if (bi >= 0 && bd < 70) { nav.ghostIdx = bi; nav.ghostDelta = t - g[bi][0]; }
   }
+  if (nav.via && dist(me.pos, nav.via.pos) < 60) { say(`Olet asemalla ${nav.via.name}. Opastus jatkuu kohteeseen.`); nav.via = null; }
+  if (!nav.warm) segTick(t);
   // Perillä?
   if (!nav.warm && (dist(me.pos, dest.pos) < 30 || (remGps < 25 && pr.off < 40))) return finish();
   // Uudelleenreititys
@@ -787,7 +877,7 @@ function frame(now) {
   const d3 = mode === 'd3', zT = Math.min(18.2, (d3 ? clamp(16.9 - f.v * .03, 15.7, 16.9) : clamp(15.3 - f.v * .025, 14, 15.3)) + zoomOff);
   nav.z = nav.z == null ? zT : nav.z + (zT - nav.z) * Math.min(1, dt * .8);
   const H = map.getContainer().clientHeight;
-  if (!nav.free && !mapTouch) map.jumpTo({ center: pos, bearing: nav.hd, pitch: d3 ? 66 : 0, zoom: nav.z, padding: { top: H * (d3 ? .5 : .3), bottom: 0, left: 0, right: 0 } });
+  if (!nav.free && !mapTouch) map.jumpTo({ center: pos, bearing: nav.hd, pitch: d3 ? 66 : 0, zoom: nav.z, padding: isLand() ? { top: H * (d3 ? .42 : .2), bottom: 0, left: map.getContainer().clientWidth * .46, right: 0 } : { top: H * (d3 ? .5 : .3), bottom: 0, left: 0, right: 0 } });
   puck.setLngLat(pos).setRotation(nav.hd);
   const showCar = mode === 'd3';
   puckEl.style.visibility = showCar ? 'hidden' : '';
@@ -801,7 +891,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 async function reroute() {
   nav.lastReroute = Date.now(); say('Lasketaan uusi reitti.'); $('bText').textContent = 'Lasketaan uutta reittiä…';
-  try { const keep = route.duration; route = await fetchRoute(me.pos, dest.pos); nav.hasProj = false; nav.pd = null; nav.fix = null; nav.announced.clear(); nav.offCount = 0; void keep; navUpdate(); }
+  try { const keep = route.duration; route = await fetchRoute(me.pos, dest.pos, nav.via); nav.hasProj = false; nav.pd = null; nav.fix = null; nav.announced.clear(); nav.offCount = 0; void keep; navUpdate(); }
   catch { toast('Uutta reittiä ei saatu, yritetään pian uudelleen.'); }
 }
 // ================= 3D-nuolet =================
@@ -911,7 +1001,7 @@ const arrowSvg = (ang, col = '#fff') => {
 const roundSvg = '<circle cx="0" cy="-6" r="17" fill="none" stroke="#fff" stroke-width="9"/><path d="M0 40V12" stroke="#fff" stroke-width="11" stroke-linecap="round"/>';
 const flagSvg = '<path d="M-18 40V-38" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M-15-38h38l-8 14 8 14h-38z" fill="#fff"/>';
 const curveSvg = ang => { const k = ang >= 0 ? 1 : -1; return `<path d="M${-14 * k} 40 C${-14 * k} 6 ${-14 * k} -26 ${6 * k} -26 S${24 * k} -10 ${16 * k} 4" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M${16 * k} 22 L${3 * k} 2 L${29 * k} 4Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`; };
-const iconFor = m => !m || m.arrive ? flagSvg : m.type === 'curve' ? curveSvg(m.ang) : (m.type === 'roundabout' || m.type === 'rotary') ? roundSvg : arrowSvg(m.straight ? 0 : m.ang);
+const iconFor = m => !m || m.arrive ? flagSvg : m.type === 'via' ? fuelBanner : m.type === 'curve' ? curveSvg(m.ang) : (m.type === 'roundabout' || m.type === 'rotary') ? roundSvg : arrowSvg(m.straight ? 0 : m.ang);
 let lastKey = '';
 // ETA-laatikon oikea reuna: ghost- tai yhteisajon tilanne
 function setEtaS(t, sub) { const e = $('etaS'); e.hidden = !t; e.innerHTML = t ? (sub && sub !== 'ghost' ? `${esc(t)}<small>${esc(sub)}</small>` : esc(t)) : ''; }
@@ -936,6 +1026,7 @@ function updateHud() {
     $('bThen').hidden = !nav.then; $('banner').classList.toggle('then', !!nav.then);
     if (nav.then) $('bThen').innerHTML = `Sitten <svg viewBox="-50 -50 100 100">${iconFor(nav.then)}</svg> ${esc(nav.then.text)}`;
   }
+  renderLanes();
   $('spdV').textContent = kmh(me.speed);
   speedTemp();
   $('etaV').textContent = fmtClock(nav.eta);
@@ -977,7 +1068,9 @@ function finish(manual) {
   nav.done = true;
   const actual = Math.max(1, (Date.now() - nav.start) / 1000), planned = nav.plannedDuration;
   const distance = Math.max(nav.dist, manual ? nav.dist : route.total * .9);
-  const res = { id: Date.now(), name: dest.name, sub: dest.sub || '', dest: dest.pos, start: nav.track[0] ? [nav.track[0][1], nav.track[0][2]] : me.pos, date: nav.start, planned, actual, dist: distance, avg: distance / actual, max: nav.vmax, score: Math.round(planned / actual * 1000), track: nav.track };
+  const res = { id: Date.now(), name: dest.name, sub: dest.sub || '', dest: dest.pos, start: nav.track[0] ? [nav.track[0][1], nav.track[0][2]] : me.pos, date: nav.start, planned, actual, dist: distance, avg: distance / actual, max: nav.vmax, score: Math.round(planned / actual * 1000), track: nav.track, over: nav.overT || 0, lim: !!nav.lim, curves: route?.curves || 0, warm: !!nav.wasWarm, camsOk: nav.camsOk || 0, land: !!nav.land, nightMap: !!nightOn };
+  if (nav.ghost) res.ghostWin = actual < nav.ghost.actual;
+  const newAch = checkAch(res), segRes = nav.segRes || [];
   const h = loadHist(), prev = h.filter(x => dist(x.dest, res.dest) < 200).map(x => x.actual), best = prev.length ? Math.min(...prev) : null;
   const delta = actual - planned, early = delta <= 0;
   let ghostHtml = '';
@@ -1003,7 +1096,10 @@ function finish(manual) {
     </div>
     ${nav.mp ? '<div id="mpRes" style="display:grid;gap:6px;text-align:left"></div>' : ''}
     ${ghostHtml}
+    ${segRes.length ? `<div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:800;letter-spacing:.1em">SEGMENTIT</small><div class="mprank">${segRes.map(x => `<div class="rrow${x.rec ? ' mine' : ''}"><b class="pos">🏁</b><div class="nm">${esc(x.name)}<small>${x.prev == null ? 'ensimmäinen aika' : x.rec ? `uusi ennätys, −${fmtDur(x.prev - x.t)}` : `ennätys ${fmtDur(x.prev)}`}</small></div><div class="tm"><b class="num">${fmtDur(x.t)}</b></div></div>`).join('')}</div></div>` : ''}
+    ${newAch.length ? `<div class="achnew"><small style="color:var(--mut);font-weight:800;letter-spacing:.1em">UUDET SAAVUTUKSET</small>${newAch.map(a => `<div class="ach on"><b>${a[1]}</b><div><strong>${esc(a[2])}</strong><small>${esc(a[3])}</small></div></div>`).join('')}</div>` : ''}
     <div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:800;letter-spacing:.1em">NOPEUS MATKAN AIKANA</small>${speedChart(res.track, nav.ghost?.track)}</div>
+    ${res.track.length > 3 ? '<button class="big sec" id="rpB">🎬 Katso uusinta</button>' : ''}
     ${nav.mp ? '<button class="big prim" id="doneB">Valmis</button><div class="info" id="saveB" style="text-align:center">Tallennettu historiaan</div>' : `<div class="prow"><button class="big prim" id="saveB" style="flex:1">Tallenna</button><button class="big sec" id="saveNB" style="flex:1">Tallenna nimellä</button></div>
     <div class="jrow" id="saveNR" hidden><input id="saveNI" maxlength="40" placeholder="Esim. Aamuajo töihin" style="letter-spacing:0;text-transform:none"><button class="big prim" id="saveNOk">Tallenna</button></div>
     <button class="big sec" id="doneB">Unohda ajo</button>`}
@@ -1015,13 +1111,14 @@ function finish(manual) {
   const anim = now => { const f = Math.min(1, (now - t0) / 1300); sc.textContent = Math.round(res.score * (1 - (1 - f) ** 3)); if (f < 1) requestAnimationFrame(anim); };
   requestAnimationFrame(anim);
   if (!nav.mp) {
-    const save = title => { if (title) res.title = cleanName(title).slice(0, 40); saveHist([res, ...loadHist().filter(x => x.id !== res.id)].slice(0, 100)); toast(title ? `Tallennettu nimellä ${res.title}` : 'Ajo tallennettu historiaan.', 2500); stopNav(); };
+    const save = title => { if (title) res.title = cleanName(title).slice(0, 40); saveHist([res, ...loadHist().filter(x => x.id !== res.id)].slice(0, 100)); toast(title ? `Tallennettu nimellä ${res.title}` : 'Ajo tallennettu historiaan.', 2500); stopNav(); checkAch(); };
     $('saveB').onclick = () => save(null);
     $('saveNB').onclick = () => { $('saveNR').hidden = false; $('saveNI').focus(); };
     $('saveNOk').onclick = () => { const t = $('saveNI').value.trim(); if (!t) { $('saveNI').focus(); return; } save(t); };
     $('saveNI').onkeydown = e => { if (e.key === 'Enter') $('saveNOk').click(); };
   }
   $('doneB').onclick = stopNav;
+  const rpB = $('rpB'); if (rpB) rpB.onclick = () => openReplay(res, 'result');
 }
 // ================= Nopeusgraafi =================
 function speedSeries(tr) {
@@ -1059,7 +1156,7 @@ function speedChart(track, ghost, view) {
   }
   return `<svg class="chart" viewBox="0 0 ${CW} ${CH_}"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35d6ff" stop-opacity=".45"/><stop offset="1" stop-color="#35d6ff" stop-opacity="0"/></linearGradient><clipPath id="cc"><rect x="${CL}" y="0" width="${pw}" height="${CH_}"/></clipPath></defs>${g}
     <text x="${CL - 6}" y="${CT - 10}" text-anchor="end">km/h</text><text x="${CW - CR}" y="${CH_ - 8}" text-anchor="end">${ts < 60 ? 'aika' : 'min'}</text>
-    <g clip-path="url(#cc)">${vg.length > 1 ? `<path d="${path(vg)}" fill="none" stroke="#b277ff" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
+    <g clip-path="url(#cc)">${view && view.sel ? `<rect x="${X(view.sel[0]).toFixed(1)}" y="${CT}" width="${Math.max(1, X(view.sel[1]) - X(view.sel[0])).toFixed(1)}" height="${ph}" fill="rgba(255,210,31,.22)" stroke="#ffd21f" stroke-width="1"/>` : ''}${vg.length > 1 ? `<path d="${path(vg)}" fill="none" stroke="#b277ff" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
     ${vm.length > 1 ? `<path d="${line}L${X(vm[vm.length - 1][0]).toFixed(1)} ${Y(0)}L${X(vm[0][0]).toFixed(1)} ${Y(0)}Z" fill="url(#cg)"/><path d="${line}" fill="none" stroke="#35d6ff" stroke-width="2.5" stroke-linejoin="round"/>` : ''}
     ${last[0] >= t0 && last[0] <= t1 && !(view && view.cursor != null) ? `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="#fff"/>` : ''}${cur}</g></svg>
     <div class="cleg"><span><i style="background:#35d6ff"></i>Sinä</span>${gh.length > 1 ? '<span><i style="background:#b277ff"></i>Ghost</span>' : ''}</div>`;
@@ -1077,7 +1174,9 @@ function showStats(rec) {
     <div id="chWrap"></div>
     <input type="range" id="chPan" min="0" max="1000" value="1000" aria-label="Selaa graafia">
     <div class="info" id="chRead" style="text-align:center"></div>
-    <div class="info" style="text-align:center;font-size:12px;padding:0">Kosketa graafia nähdäksesi nopeuden. Nipistä zoomataksesi, liu'uta palkkia selataksesi.</div>`;
+    <div class="info" style="text-align:center;font-size:12px;padding:0">Kosketa graafia nähdäksesi nopeuden. Nipistä zoomataksesi, liu'uta palkkia selataksesi.</div>
+    ${live ? '' : '<div class="prow"><button class="big sec" id="stRp" style="flex:1">🎬 Uusinta</button><button class="big sec" id="stSeg" style="flex:1">🏁 Luo segmentti</button></div>'}`;
+  if (!live) { $('stRp').onclick = e => { e.stopPropagation(); openReplay(rec, $('history').hidden ? null : 'history'); }; $('stSeg').onclick = e => { e.stopPropagation(); openSegCreate(rec); }; }
   const wrap = $('chWrap'), pan = $('chPan');
   const view = () => {
     const d = data(), total = Math.max(1, d.total, (d.track?.length ? d.track[d.track.length - 1][0] : 0));
@@ -1230,7 +1329,10 @@ function showCams(rt) {
 function camCheck() {
   const chip = $('camChip');
   if (!nav || nav.done || !route?.cams?.length) { chip.hidden = true; return; }
-  const p = nav.pd ?? nav.progress, c = route.cams.find(c => c.d > p - 8);
+  const p = nav.pd ?? nav.progress;
+  nav.camPass = nav.camPass || new Set();
+  route.cams.forEach(c => { if (!nav.warm && c.d < p - 8 && c.d > p - 60 && !nav.camPass.has(c.d)) { nav.camPass.add(c.d); const L = c.max || route.limitAt?.(c.d); if (me && L && kmh(me.speed) <= L + 3) nav.camsOk = (nav.camsOk || 0) + 1; } });
+  const c = route.cams.find(c => c.d > p - 8);
   if (!c || c.d - p > 700) { chip.hidden = true; return; }
   const d = Math.max(0, c.d - p);
   chip.hidden = false; chip.innerHTML = `${I.cam}<span>Nopeuskamera ${fmtDist(d)}${c.max ? ` · ${c.max} km/h` : ''}</span>`;
@@ -1260,19 +1362,24 @@ function openMenu() {
     it.push(`<div class="info">Matkaa jäljellä ${fmtDist(nav.remaining)} · noin ${fmtMin(remS)}${route.curves ? ` · ${route.curves} tiukkaa mutkaa reitillä` : ''}</div>`);
   }
   if (nav) it.push(`<button class="mi" data-a="stats">${I.chart}Matkatiedot<span class="v">nopeus ajan funktiona</span></button>`);
+  it.push(`<button class="mi" data-a="fuel">${fuelIc}Lähin polttoaineasema<span class="v">${nav ? 'lisää pysähdys' : 'hae'}</span></button>`);
+  it.push(`<button class="mi" data-a="wx"><span style="font-size:20px;width:22px">🌦️</span>${route ? 'Keli reitillä' : 'Keli nyt'}<span class="v">liukkaus, sade</span></button>`);
   it.push(`<div class="mi vm">${I.vol}<div style="flex:1;display:grid;gap:4px;padding:8px 0"><div>Ääniopastus <span class="v" id="vLab" style="margin-left:6px">${VOICE_LABELS[voiceMode]}</span></div><input type="range" id="vSl" min="0" max="2" step="1" value="${voiceMode}" aria-label="Ääniopastus"><div class="vlab"><span>Pois</span><span>Nopeuskamerat</span><span>Kaikki</span></div></div></div>`);
   it.push(`<button class="mi" data-a="zoomSl">${I.zoom}Kartan zoom<span class="v">${nav ? zoomLabel() : 'säädä'}</span></button>`);
   it.push(`<button class="mi" data-a="mode">${mode === 'd3' ? I.top : I.d3}${mode === 'd3' ? 'Näytä kartta ylhäältä' : 'Näytä 3D-näkymä'}</button>`);
+  it.push(`<div class="mi"><span style="font-size:20px;width:22px">🌙</span>Yönäkymä<div class="seg ntseg">${NIGHT_LABELS.map((l, i) => `<button data-a="nt" data-v="${i}" class="${i === nightPref ? 'on' : ''}">${l}</button>`).join('')}</div></div>`);
   it.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · korjaus ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   if (!nav) it.push(`<button class="mi" data-a="prof">${carSvg(myCar().model, myCar().color, false).replace('class="carsvg"', 'class="carsvg mini"')}<div>${esc(profName())}<div class="zl">${profile?.guest ? 'Vieras · luo profiili' : 'Profiili · auto ja väri'}</div></div></button>`);
   if (!nav) it.push(`<button class="mi" data-a="hist">${I.hist}Historia</button>`);
+  it.push(`<button class="mi" data-a="segs"><span style="font-size:20px;width:22px">🏁</span>Segmentit<span class="v">${loadSegs().length || 'luo historiasta'}</span></button>`);
+  { const g = LSget(ACHK, {}); it.push(`<button class="mi" data-a="ach"><span style="font-size:20px;width:22px">🏆</span>Saavutukset<span class="v">${ACH.filter(a => g[a[0]]).length}/${ACH.length}</span></button>`); }
   if (!nav && !mp) it.push(`<button class="mi" data-a="mpMenu">${I.group}Yhteisajo<span class="v">ajakaa yhdessä</span></button>`);
   if (nav?.mp) it.unshift(`<button class="mi" data-a="mpStand">${I.group}Yhteisajon tilanne</button>`);
   if (nav) {
     const near = nav.remaining != null && nav.remaining < 400;
     it.push(near ? `<button class="mi okb" data-a="finish">${I.flag}Olen perillä, näytä tulos</button>` : `<button class="mi danger" data-a="stop">${I.stop}Lopeta ajo</button>`);
   }
-  it.push('<div id="ver2">v17.1 · haku ja valikko vierekkäin</div>');
+  it.push('<div id="ver2">v18 · kaistat, yönäkymä, saavutukset, segmentit, keli, uusinta</div>');
   $('sheet').innerHTML = '<div class="grab"></div>' + it.join('');
   showSheet();
   const vs = $('vSl');
@@ -1383,6 +1490,7 @@ $('sheet').onclick = async e => {
   const a = b.dataset.a;
   if (a.startsWith('mp')) return mpAction(a);
   if (a === 'prof') return openProfile(false);
+  if (V18[a]) return V18[a](b);
   if (a === 'zoomSl') openZoomSlider();
   else if (a === 'mode') { setMode(mode === 'd3' ? 'top' : 'd3'); if (nav) navUpdate(); closeMenu(); }
   else if (a === 'cmp') { await askMotion(); openCompass(); }
@@ -1417,7 +1525,7 @@ function openHistory() {
     return `<div class="hi"><div class="top"><div class="tr${best ? ' best' : ''}"><svg viewBox="0 0 24 24" fill="currentColor">${best ? '<path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Z"/>' : '<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7h-2.5v-2h-9v2H5zm2.5 3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm9 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6ZM7.2 10h9.6l-1-3H8.2z"/>'}</svg></div>
       <div><strong>${esc(x.title || x.name)}</strong>${x.title ? `<div class="meta">${esc(x.name)}</div>` : ''}<div class="meta">${d.toLocaleDateString('fi-FI')} ${fmtClock(d)} · ${fmtDist(x.dist)} · ⌀ ${kmh(x.avg)} · max ${kmh(x.max)} km/h</div>${x.group ? (() => { const f = x.group.results.filter(r => r.fin), i = f.findIndex(r => r.id === x.group.me); return `<div class="meta" style="color:var(--cy);font-weight:700">Yhteisajo ${esc(x.group.code)}${i >= 0 ? ` · sija ${i + 1}/${x.group.results.length}` : ''}</div>`; })() : ''}</div>
       <div class="tm"><b class="num">${fmtDur(x.actual)}</b><span>${Number(x.score) || 0} p</span></div></div>
-      <div class="acts"><button class="gr" data-rn="${i}" aria-label="Nimeä ajo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></button>${x.group ? `<button class="gr" data-mpr="${i}" aria-label="Yhteisajon tulokset">${I.group}</button>` : ''}${x.track?.some(p => p.length > 3) ? `<button class="gr" data-g="${i}" aria-label="Nopeusgraafi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg></button>` : ''}<button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Aja omaa haamua vastaan</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
+      <div class="acts"><button class="gr" data-rn="${i}" aria-label="Nimeä ajo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></button>${x.group ? `<button class="gr" data-mpr="${i}" aria-label="Yhteisajon tulokset">${I.group}</button>` : ''}${x.track?.filter(p => p.length > 3).length > 3 ? `<button class="gr" data-rpl="${i}" aria-label="Uusinta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>` : ''}${x.track?.some(p => p.length > 3) ? `<button class="gr" data-g="${i}" aria-label="Nopeusgraafi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg></button>` : ''}<button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Aja omaa haamua vastaan</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
   }).join('') : '<div class="empty">Ei vielä ajoja. Aja johonkin ja tallenna tulos, niin voit myöhemmin ajaa saman reitin omaa ghostiasi vastaan.</div>';
   $('hlist').querySelectorAll('[data-rn]').forEach(b => b.onclick = () => {
     const i = +b.dataset.rn, x = h[i];
@@ -1426,6 +1534,7 @@ function openHistory() {
     showSheet(); setTimeout(() => $('rnI').focus(), 300);
     $('rnOk').onclick = e => { e.stopPropagation(); const t = $('rnI').value.trim(); const hh = loadHist(), y = hh.find(z => z.id === x.id); if (y) { if (t) y.title = cleanName(t).slice(0, 40); else delete y.title; saveHist(hh); } closeMenu(); openHistory(); };
   });
+  $('hlist').querySelectorAll('[data-rpl]').forEach(b => b.onclick = () => openReplay(h[+b.dataset.rpl], 'history'));
   $('hlist').querySelectorAll('[data-g]').forEach(b => b.onclick = () => showStats(h[+b.dataset.g]));
   $('hlist').querySelectorAll('[data-mpr]').forEach(b => b.onclick = () => mpHistResults(h[+b.dataset.mpr], false));
   $('hlist').querySelectorAll('.rp').forEach(b => b.onclick = () => { const x = h[+b.dataset.i]; $('history').hidden = true; if (me && dist(me.pos, x.start) > 500) toast('Ghost lähti eri paikasta. Se toimii parhaiten, kun aloitat samasta kohdasta.', 5000); planTo({ name: x.name, sub: x.sub, pos: x.dest }, x); });
@@ -1457,7 +1566,7 @@ const guestName = () => OLD_NAMES[Math.floor(Math.random() * OLD_NAMES.length)] 
 const PK = 'ajoar-profile';
 function loadProfile() { try { const p = JSON.parse(localStorage.getItem(PK) || 'null'); if (p && CARS[p.model]) return p; } catch {} return null; }
 let profile = loadProfile();
-const saveProfile = p => { profile = p; localStorage.setItem(PK, JSON.stringify(p)); };
+const saveProfile = p => { profile = p; localStorage.setItem(PK, JSON.stringify(p)); setPuck(); };
 const myCar = () => ({ model: profile?.model || 'farm05', color: profile?.color || '#1e6fe0' });
 const profName = () => profile?.guest ? profile.gname : (profile?.name || '').trim() || 'Kuski';
 
@@ -1928,6 +2037,468 @@ function mpAction(a) {
   else if (a === 'mpStand') mpShowStand();
   else if (a === 'mpStopMe') { closeMenu(); stopNav(); }
   else if (a === 'mpStopAll') { if (!mp || !nav?.mp) return; closeMenu(); mpPub('end', { by: mpName(), id: MYID, at: Date.now() }, true); mpEndAll(mpName(), true); }
+}
+// ================= v18: oma auto kartalla, kaistat, yönäkymä, saavutukset, segmentit, tankkaus, keli, uusinta, vaakatila =================
+const LSget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
+const LSset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const isLand = () => innerWidth > innerHeight && innerHeight < 560;
+
+// ----- Oma auto ylhäältä katsottuna (kotinäkymä ja ylhäältä-tila) -----
+function topCarSvg(model, color) {
+  const c = CARS[model] || CARS.farm05, k = 9, L = c.L * k, W = c.W * k, x = -W / 2, y = -L / 2;
+  const f = y + c.f * L, fs = Math.max(3, c.fs * L), r = y + Math.min(.985, c.r) * L, rs = Math.max(2, c.rs * L);
+  const roofA = f + fs + 2, roofB = Math.max(roofA + 4, r - rs - 2);
+  return `<svg viewBox="-26 -30 52 60" width="52" height="60"><ellipse cx="0" cy="1" rx="${W / 2 + 3}" ry="${L / 2 + 3}" fill="rgba(0,0,0,.35)"/>
+    <rect x="${x}" y="${y}" width="${W}" height="${L}" rx="${W * .32}" fill="${color}" stroke="rgba(0,0,0,.6)" stroke-width="1.2"/>
+    <path d="M${x + 2.2} ${f} L${-x - 2.2} ${f} L${-x - 3.6} ${roofA} L${x + 3.6} ${roofA}Z" fill="#1d2733"/>
+    <rect x="${x + 3.6}" y="${roofA}" width="${W - 7.2}" height="${roofB - roofA}" rx="2" fill="rgba(0,0,0,.16)"/>
+    ${c.r < .99 ? `<path d="M${x + 3.6} ${roofB} L${-x - 3.6} ${roofB} L${-x - 2.6} ${r} L${x + 2.6} ${r}Z" fill="#1d2733"/>` : `<rect x="${x + 3}" y="${roofB}" width="${W - 6}" height="2" fill="#1d2733"/>`}
+    <rect x="${x + 1.5}" y="${y + .6}" width="4" height="2" rx="1" fill="#fff6c8"/><rect x="${-x - 5.5}" y="${y + .6}" width="4" height="2" rx="1" fill="#fff6c8"/>
+    <rect x="${x + 1.5}" y="${-y - 2.4}" width="4" height="1.8" rx=".9" fill="#ff3b3b"/><rect x="${-x - 5.5}" y="${-y - 2.4}" width="4" height="1.8" rx=".9" fill="#ff3b3b"/></svg>`;
+}
+function setPuck() { puckEl.innerHTML = topCarSvg(myCar().model, myCar().color); }
+
+// ----- Kaistaopastus (OSRM:n kaistatieto OpenStreetMapista) -----
+const LANE_A = { 'straight': 0, 'slight right': 40, 'right': 90, 'sharp right': 135, 'slight left': -40, 'left': -90, 'sharp left': -135, 'none': 0, 'merge to left': -25, 'merge to right': 25 };
+function goodLanes(l) { return Array.isArray(l) && l.length >= 2 && l.some(x => !x.valid) && l.some(x => x.valid) ? l.map(x => ({ valid: !!x.valid, ind: (x.indications?.length ? x.indications : ['straight']), vi: x.valid_indication || null })) : null; }
+function laneHint(l) {
+  if (!l) return '';
+  const n = l.length, v = l.map((x, i) => x.valid ? i : -1).filter(i => i >= 0), w = ['', '', 'kahta ', 'kolmea ', 'neljää '][v.length] ?? '';
+  if (v[0] === 0 && v[v.length - 1] < n - 1) return `Käytä ${w}vasenta kaistaa`;
+  if (v[0] > 0 && v[v.length - 1] === n - 1) return `Käytä ${w}oikeaa kaistaa`;
+  return v.length === 1 ? 'Käytä keskimmäistä kaistaa' : 'Käytä keskimmäisiä kaistoja';
+}
+function laneArrow(ind, col) {
+  if (ind === 'uturn') return `<path d="M5 15V-3a6 6 0 0 0-12 0v8" fill="none" stroke="${col}" stroke-width="3.4" stroke-linecap="round"/><path d="M-12 3h10l-5 7z" fill="${col}"/>`;
+  const a = clamp(LANE_A[ind] ?? 0, -150, 150) * DEG, ex = Math.sin(a) * 9, ey = -Math.cos(a) * 9 - 2, hx = Math.sin(a), hy = -Math.cos(a), px = -hy, py = hx, st = Math.abs(a) < .1;
+  const P = (X, Y) => X.toFixed(1) + ',' + Y.toFixed(1);
+  return `<path d="M0 15 L0 ${st ? ey.toFixed(1) : -1} ${st ? '' : `Q0 -7 ${P(ex, ey)}`}" fill="none" stroke="${col}" stroke-width="3.4" stroke-linecap="round"/><path d="M${P(ex + hx * 6, ey + hy * 6)} L${P(ex + px * 5, ey + py * 5)} L${P(ex - px * 5, ey - py * 5)}Z" fill="${col}"/>`;
+}
+let laneKey = '';
+function renderLanes() {
+  const el = $('lanes'), m = nav?.next, show = !!(m?.lanes && nav.toNext < 1500);
+  document.body.classList.toggle('lanes', show);
+  if (!show) { el.hidden = true; laneKey = ''; return; }
+  el.hidden = false;
+  if (laneKey === m.d + '') return; laneKey = m.d + '';
+  const dim = 'rgba(255,255,255,.3)';
+  el.innerHTML = `<div class="lrow">${m.lanes.map(l => `<i class="${l.valid ? 'ok' : ''}"><svg viewBox="-16 -19 32 36">${l.ind.map(d => laneArrow(d, l.valid && (!l.vi || l.vi === d) ? '#fff' : dim)).join('')}</svg></i>`).join('')}</div>${m.laneHint ? `<small>${esc(m.laneHint)}</small>` : ''}`;
+}
+
+// ----- Yönäkymä: automaattinen auringon mukaan tai käsin -----
+let nightPref = +(localStorage.getItem('ajoar-night') ?? 0), nightOn = null;
+const NIGHT_LABELS = ['Auto', 'Päivä', 'Yö'];
+function sunAlt(lon, lat, date) {
+  const d = (date.getTime() - 946728000000) / 86400000, g = (357.529 + .98560028 * d) * DEG, q = 280.459 + .98564736 * d;
+  const L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * DEG, e = (23.439 - .00000036 * d) * DEG;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24, ha = (gmst * 15 + lon) * DEG - ra;
+  return Math.asin(Math.sin(lat * DEG) * Math.sin(dec) + Math.cos(lat * DEG) * Math.cos(dec) * Math.cos(ha)) / DEG;
+}
+function applyNight(force) {
+  if (!map.getLayer('sat')) return;
+  const c = me?.pos || map.getCenter().toArray();
+  const on = nightPref === 2 || (nightPref === 0 && sunAlt(c[0], c[1], new Date()) < -4);
+  if (on === nightOn && !force) return; nightOn = on;
+  map.setPaintProperty('sat', 'raster-brightness-max', on ? .4 : 1);
+  map.setPaintProperty('sat', 'raster-saturation', on ? -.5 : 0);
+  map.setPaintProperty('sat', 'raster-contrast', on ? .12 : 0);
+  map.setPaintProperty('roads', 'raster-opacity', on ? .45 : .75);
+  map.setPaintProperty('labels', 'raster-brightness-max', on ? .72 : 1);
+  document.body.classList.toggle('night', on);
+}
+setInterval(() => applyNight(false), 60000);
+
+// ----- Saavutukset -----
+const CNT = 'ajoar-cnt', ACHK = 'ajoar-ach';
+function bump(k) { const c = LSget(CNT, {}); c[k] = (c[k] || 0) + 1; LSset(CNT, c); checkAch(); }
+const inSweden = p => { if (!p) return false; const [lo, la] = p; if (lo >= 19.2 && lo <= 21.4 && la >= 59.7 && la <= 60.6) return false; if (la < 65.8) return lo < 21; if (la < 68.5) return lo < 24.15 - (la - 65.8) * .65; return lo < 20.9 && la < 69.1; };
+const isWin = x => { const g = x.group; if (!g?.results || g.results.length < 2) return false; const f = g.results.filter(r => r.fin); return f[0]?.id === g.me; };
+function streak(h) {
+  const days = [...new Set(h.map(x => { const d = new Date(x.date); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); }))].sort((a, b) => a - b);
+  let best = days.length ? 1 : 0, cur = 1; for (let i = 1; i < days.length; i++) { cur = days[i] === days[i - 1] + 1 ? cur + 1 : 1; best = Math.max(best, cur); } return best;
+}
+function places(h) { const reps = []; h.forEach(x => { if (x.dest && !reps.some(r => dist(r, x.dest) < 300)) reps.push(x.dest); }); return reps.length; }
+const sameDest = h => h.reduce((m, x) => Math.max(m, h.filter(y => x.dest && y.dest && dist(x.dest, y.dest) < 200).length), 0);
+const C = (h, f) => h.filter(f).length, MX = (h, f) => h.reduce((m, x) => Math.max(m, f(x) || 0), 0), KM = h => h.reduce((s, x) => s + (x.dist || 0), 0) / 1000;
+const hourOf = x => new Date(x.date).getHours();
+const ACH = [
+  ['first', '🚗', 'Ensimmäinen ajo', 'Aja ensimmäinen ajo loppuun', c => [c.h.length, 1]],
+  ['d10', '🔟', 'Kymppi', 'Aja 10 ajoa', c => [c.h.length, 10]],
+  ['d50', '🏅', 'Konkari', 'Aja 50 ajoa', c => [c.h.length, 50]],
+  ['d100', '🏆', 'Satanen', 'Aja 100 ajoa', c => [c.h.length, 100]],
+  ['km10', '🛣️', 'Ensimmäiset kilometrit', 'Aja yhteensä 10 km', c => [KM(c.h), 10]],
+  ['km100', '📏', 'Sata kilsaa', 'Aja yhteensä 100 km', c => [KM(c.h), 100]],
+  ['km500', '🧭', 'Maantiekiitäjä', 'Aja yhteensä 500 km', c => [KM(c.h), 500]],
+  ['km1000', '🌍', 'Tuhannen kilometrin kerho', 'Aja yhteensä 1000 km', c => [KM(c.h), 1000]],
+  ['km5000', '🚀', 'Pohjolan kiertäjä', 'Aja yhteensä 5000 km', c => [KM(c.h), 5000]],
+  ['long50', '🏞️', 'Pitkä matka', 'Yksi ajo yli 50 km', c => [MX(c.h, x => x.dist) / 1000, 50]],
+  ['long200', '🗺️', 'Reissumies', 'Yksi ajo yli 200 km', c => [MX(c.h, x => x.dist) / 1000, 200]],
+  ['long500', '🌲', 'Lapin reissu', 'Yksi ajo yli 500 km', c => [MX(c.h, x => x.dist) / 1000, 500]],
+  ['hour1', '⏱️', 'Tunnin ajo', 'Yksi ajo yli tunnin', c => [MX(c.h, x => x.actual) / 60, 60]],
+  ['hour3', '☕', 'Kahvitauko ansaittu', 'Yksi ajo yli 3 tuntia', c => [MX(c.h, x => x.actual) / 60, 180]],
+  ['legal', '😇', 'Lainkuuliainen', 'Ajo (väh. 5 km) ilman ylinopeutta', c => [C(c.h, x => x.lim && x.over <= 5 && x.dist >= 5000), 1]],
+  ['legal10', '👼', 'Pyhimys', '10 ajoa ilman ylinopeutta', c => [C(c.h, x => x.lim && x.over <= 5 && x.dist >= 5000), 10]],
+  ['legal50', '🕊️', 'Esimerkillinen kuski', '50 ajoa ilman ylinopeutta', c => [C(c.h, x => x.lim && x.over <= 5 && x.dist >= 5000), 50]],
+  ['early', '⏰', 'Ennen arviota', 'Saavu perille ennen alkuperäistä arviota', c => [C(c.h, x => x.actual < x.planned), 1]],
+  ['exact', '🎯', 'Täsmälleen ajallaan', 'Saavu alle 30 s päässä arviosta', c => [C(c.h, x => Math.abs(x.actual - x.planned) < 30), 1]],
+  ['exact5', '🕰️', 'Kellontarkka', 'Saavu 5 kertaa alle 30 s päässä arviosta', c => [C(c.h, x => Math.abs(x.actual - x.planned) < 30), 5]],
+  ['ghost1', '👻', 'Haamujahti', 'Voita haamusi', c => [C(c.h, x => x.ghostWin), 1]],
+  ['ghost10', '🎃', 'Haamujen kauhu', 'Voita haamu 10 kertaa', c => [C(c.h, x => x.ghostWin), 10]],
+  ['grp1', '👥', 'Porukassa', 'Aja ensimmäinen yhteisajo', c => [C(c.h, x => x.group), 1]],
+  ['grp10', '🤝', 'Kerhon jäsen', 'Aja 10 yhteisajoa', c => [C(c.h, x => x.group), 10]],
+  ['grpWin', '🥇', 'Porukan nopein', 'Voita yhteisajo', c => [C(c.h, isWin), 1]],
+  ['grp5', '🎖️', 'Sarjavoittaja', 'Voita 5 yhteisajoa', c => [C(c.h, isWin), 5]],
+  ['dest10', '📍', 'Tutkimusmatkailija', 'Aja 10 eri kohteeseen', c => [places(c.h), 10]],
+  ['dest25', '🧳', 'Seikkailija', 'Aja 25 eri kohteeseen', c => [places(c.h), 25]],
+  ['dest50', '🏔️', 'Löytöretkeilijä', 'Aja 50 eri kohteeseen', c => [places(c.h), 50]],
+  ['route5', '🔁', 'Vakioreitti', 'Aja samaan kohteeseen 5 kertaa', c => [sameDest(c.h), 5]],
+  ['route20', '🚌', 'Kuin linja-auto', 'Aja samaan kohteeseen 20 kertaa', c => [sameDest(c.h), 20]],
+  ['night', '🌙', 'Yökyöpeli', 'Aja kello 00–04', c => [C(c.h, x => hourOf(x) < 4), 1]],
+  ['dawn', '🌅', 'Aamuvirkku', 'Aja kello 04–06', c => [C(c.h, x => hourOf(x) >= 4 && hourOf(x) < 6), 1]],
+  ['weekend', '🎉', 'Viikonloppuajelu', 'Aja lauantaina tai sunnuntaina', c => [C(c.h, x => [0, 6].includes(new Date(x.date).getDay())), 1]],
+  ['streak3', '📅', 'Kolmen päivän putki', 'Aja kolmena peräkkäisenä päivänä', c => [streak(c.h), 3]],
+  ['streak7', '🔥', 'Viikon putki', 'Aja seitsemänä peräkkäisenä päivänä', c => [streak(c.h), 7]],
+  ['curvy', '🌀', 'Mutkamestari', 'Aja reitti, jossa on vähintään 10 tiukkaa mutkaa', c => [MX(c.h, x => x.curves), 10]],
+  ['cams10', '📸', 'Kameraherrasmies', 'Ohita 10 nopeuskameraa rajoituksen mukaisesti', c => [c.h.reduce((s, x) => s + (x.camsOk || 0), 0), 10]],
+  ['warm', '🧤', 'Lämmittelijä', 'Käytä Aloita kohta -aloitusta', c => [C(c.h, x => x.warm), 1]],
+  ['named', '✏️', 'Nimeäjä', 'Tallenna ajo omalla nimellä', c => [C(c.h, x => x.title), 1]],
+  ['sweden', '🇸🇪', 'Länsinaapuriin', 'Aja kohteeseen Ruotsissa', c => [C(c.h, x => inSweden(x.dest)), 1]],
+  ['nightmap', '🦉', 'Pimeän ajaja', 'Aja yönäkymässä', c => [C(c.h, x => x.nightMap), 1]],
+  ['land', '📱', 'Telineessä', 'Aja vaakatilassa', c => [C(c.h, x => x.land), 1]],
+  ['seg1', '🏁', 'Segmentin luoja', 'Luo ensimmäinen segmentti', c => [c.c.segNew || 0, 1]],
+  ['segRun', '⏲️', 'Segmenttiajaja', 'Aja segmentti läpi', c => [c.c.segRun || 0, 1]],
+  ['segRec', '📈', 'Oma ennätys', 'Paranna ennätystäsi segmentillä', c => [c.c.segRec || 0, 1]],
+  ['segRec10', '🏎️', 'Segmenttien kuningas', 'Paranna segmenttiennätystä 10 kertaa', c => [c.c.segRec || 0, 10]],
+  ['share', '📤', 'Haastaja', 'Jaa segmentti kaverille', c => [c.c.share || 0, 1]],
+  ['replay', '🎬', 'Elokuvaohjaaja', 'Katso ajon uusinta', c => [c.c.replay || 0, 1]],
+  ['fuel', '⛽', 'Tankkaustauko', 'Hae lähin polttoaineasema', c => [c.c.fuel || 0, 1]],
+  ['weather', '🌧️', 'Kelinlukija', 'Tarkista keli reitillä', c => [c.c.weather || 0, 1]],
+];
+function checkAch(res) {
+  const got = LSget(ACHK, {}), h = loadHist(); if (res && !h.some(x => x.id === res.id)) h.unshift(res);
+  const ctx = { h, c: LSget(CNT, {}) }, fresh = [];
+  ACH.forEach(([id, , n]) => { if (got[id]) return; const a = ACH.find(z => z[0] === id); let p; try { p = a[4](ctx); } catch { return; } if (p[0] >= p[1]) { got[id] = Date.now(); fresh.push(a); } });
+  if (fresh.length) { LSset(ACHK, got); toast(`🏆 Saavutus: ${fresh.map(a => a[2]).join(', ')}`, 4000); }
+  return fresh;
+}
+function openAch() {
+  const got = LSget(ACHK, {}), ctx = { h: loadHist(), c: LSget(CNT, {}) }, n = ACH.filter(a => got[a[0]]).length;
+  const list = [...ACH].sort((a, b) => (got[b[0]] ? 1 : 0) - (got[a[0]] ? 1 : 0));
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Saavutukset ${n}/${ACH.length}<button data-a="back">Takaisin</button></div>
+    <div class="achg">${list.map(a => { const p = (() => { try { return a[4](ctx); } catch { return [0, 1]; } })(), on = !!got[a[0]], f = clamp(p[0] / p[1], 0, 1);
+      return `<div class="ach${on ? ' on' : ''}"><b>${a[1]}</b><div><strong>${esc(a[2])}</strong><small>${esc(a[3])}</small>${on ? `<em>Saavutettu ${new Date(got[a[0]]).toLocaleDateString('fi-FI')}</em>` : `<span class="bar"><i style="width:${(f * 100).toFixed(0)}%"></i></span><em>${p[1] > 1 ? `${Math.floor(Math.min(p[0], p[1]))} / ${p[1]}` : 'Ei vielä'}</em>`}</div></div>`; }).join('')}</div>`;
+  showSheet();
+}
+
+// ----- Segmentit: tienpätkät, joilla aika mitataan aina automaattisesti -----
+const SGK = 'ajoar-seg';
+const loadSegs = () => { const s = LSget(SGK, []); return Array.isArray(s) ? s.filter(x => x && Array.isArray(x.pts) && x.pts.length > 1) : []; };
+const saveSegs = s => { LSset(SGK, s); drawSegs(); };
+const segBest = s => s.runs?.length ? Math.min(...s.runs.map(r => r.t)) : null;
+function resample(pts, step) {
+  const out = [pts[0]]; let acc = 0;
+  for (let i = 1; i < pts.length; i++) { let a = pts[i - 1]; const b = pts[i]; let d = dist(a, b); while (acc + d >= step) { const f = (step - acc) / d; a = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; out.push(a); d = dist(a, b); acc = 0; } acc += d; }
+  const last = pts[pts.length - 1]; if (dist(out[out.length - 1], last) > 3) out.push(last);
+  return out.map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]);
+}
+const lineLen = p => p.reduce((s, c, i) => i ? s + dist(p[i - 1], c) : 0, 0);
+function encPoly(pts) { let o = '', pl = 0, pn = 0; const e = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ''; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); }; pts.forEach(([lo, la]) => { const a = Math.round(la * 1e5), b = Math.round(lo * 1e5); o += e(a - pl) + e(b - pn); pl = a; pn = b; }); return o; }
+function decPoly(s) { const out = []; let i = 0, la = 0, lo = 0; const d = () => { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20 && i <= s.length); return r & 1 ? ~(r >> 1) : r >> 1; }; while (i < s.length) { la += d(); lo += d(); out.push([lo / 1e5, la / 1e5]); } return out; }
+function drawSegs() { map.getSource('segs')?.setData({ type: 'FeatureCollection', features: loadSegs().map(s => ({ type: 'Feature', properties: { n: s.name }, geometry: { type: 'LineString', coordinates: s.pts } })) }); }
+function segTick(t) {
+  const segs = loadSegs(); if (!segs.length || !me) return;
+  const S = nav.segSt = nav.segSt || {}, p = me.pos;
+  for (const s of segs) {
+    let st = S[s.id]; const n = s.pts.length;
+    if (st?.done) continue;
+    if (!st) { const d0 = dist(p, s.pts[0]); if (d0 < 30) S[s.id] = { k: 0, t0: t, d0, last: t }; continue; }
+    if (st.k < 2) { const d0 = dist(p, s.pts[0]); if (d0 < st.d0) { st.d0 = d0; st.t0 = t; } }
+    let bj = -1, bd = 1e9; for (let j = st.k; j < Math.min(n, st.k + 12); j++) { const d = dist(p, s.pts[j]); if (d < bd) { bd = d; bj = j; } }
+    if (bd < 45) { st.k = Math.max(st.k, bj); st.last = t; }
+    if (t - st.last > 30) { delete S[s.id]; continue; }
+    if (st.k >= n - 2 && dist(p, s.pts[n - 1]) < 35) { st.done = true; segDone(s, t - st.t0); }
+  }
+  const act = segs.find(s => S[s.id] && !S[s.id].done && S[s.id].k >= 1), chip = $('segChip');
+  if (act) { const b = segBest(act); chip.hidden = false; chip.innerHTML = `🏁 <b>${esc(act.name)}</b> <span class="num">${fmtDur(t - S[act.id].t0)}</span>${b != null ? `<small class="num">ennätys ${fmtDur(b)}</small>` : ''}`; }
+  else chip.hidden = true;
+}
+const spokenTime = s => { s = Math.round(s); const m = Math.floor(s / 60), x = s % 60; return (m ? m + (m === 1 ? ' minuutti ' : ' minuuttia ') : '') + x + ' sekuntia'; };
+function segDone(s, time) {
+  time = Math.round(time * 10) / 10;
+  const all = loadSegs(), x = all.find(z => z.id === s.id); if (!x) return;
+  const prev = segBest(x); x.runs = [...(x.runs || []), { t: time, date: Date.now() }].slice(-50); saveSegs(all);
+  const rec = prev == null || time < prev;
+  (nav.segRes = nav.segRes || []).push({ name: x.name, t: time, prev, rec });
+  bump('segRun'); if (prev != null && time < prev) bump('segRec');
+  toast(`🏁 ${x.name}: ${fmtDur(time)}${prev == null ? '' : rec ? ` · uusi ennätys (−${fmtDur(prev - time)})` : ` · ennätys ${fmtDur(prev)}`}`, 5000);
+  say(`Segmentti ${x.name}, ${spokenTime(time)}${prev != null && rec ? ', uusi ennätys' : ''}.`);
+  publishSeg(x);
+}
+async function segConn() {
+  await loadMqtt();
+  for (const b of BROKERS) { try { return await connectBroker(b); } catch {} }
+  throw new Error('Tulostauluun ei saatu yhteyttä.');
+}
+async function publishSeg(seg) {
+  const best = segBest(seg); if (best == null) return;
+  try { const c = await segConn(); c.publish(`ajoar/v1/seg/${seg.id}/${MYID}`, JSON.stringify({ id: MYID, name: profName(), car: myCar(), t: best, n: seg.runs.length, date: Date.now() }), { qos: 1, retain: true }, () => setTimeout(() => c.end(), 400)); } catch {}
+}
+async function fetchBoard(seg) {
+  const c = await segConn(), out = new Map();
+  return new Promise(res => {
+    c.on('message', (tp, msg) => { try { const id = tp.split('/').pop(), j = JSON.parse(msg.toString()); if (j && Number.isFinite(+j.t) && +j.t > 0) out.set(id, { id, name: cleanName(j.name), t: +j.t, color: /^#[0-9a-f]{6}$/i.test(j.car?.color || '') ? j.car.color : '#888', n: num(j.n, 1) }); } catch {} });
+    c.subscribe(`ajoar/v1/seg/${seg.id}/+`, { qos: 1 });
+    setTimeout(() => { try { c.end(true); } catch {} res([...out.values()]); }, 2500);
+  });
+}
+function segLink(s) { return location.origin + location.pathname + '#seg=' + encodeURIComponent(JSON.stringify({ i: s.id, n: s.name, p: encPoly(s.pts) })); }
+function importSegFromHash() {
+  if (!location.hash.startsWith('#seg=')) return;
+  try {
+    const j = JSON.parse(decodeURIComponent(location.hash.slice(5))), id = String(j.i || '').replace(/[^a-z0-9]/gi, '').slice(0, 12), pts = decPoly(String(j.p || '')).filter(inRegion);
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!id || pts.length < 2) return;
+    const all = loadSegs();
+    if (!all.some(s => s.id === id)) { all.push({ id, name: cleanName(j.n).slice(0, 30), pts, len: lineLen(pts), created: Date.now(), runs: [], shared: true }); saveSegs(all); toast(`Segmentti ${cleanName(j.n)} lisätty. Aja se läpi, niin aikasi tulee tulostauluun.`, 6000); }
+    setTimeout(() => openSeg(id), 900);
+  } catch {}
+}
+function openSegs() {
+  const segs = loadSegs();
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Segmentit<button data-a="back">Takaisin</button></div>
+    <div class="info">Segmentti on tienpätkä, jolla aikasi mitataan automaattisesti aina, kun ajat sen läpi. Luo segmentti historiasta: avaa ajon nopeusgraafi ja valitse "Luo segmentti". Jaa linkki kavereille, niin näette yhteisen tulostaulun.</div>
+    ${segs.length ? segs.map(s => { const b = segBest(s); return `<button class="mi" data-sg="${esc(s.id)}"><span style="font-size:22px">🏁</span><div style="flex:1;min-width:0">${esc(s.name)}<div class="zl">${fmtDist(s.len || lineLen(s.pts))} · ${b != null ? `ennätys ${fmtDur(b)} · ${s.runs.length} ajoa` : 'ei vielä aikaa'}</div></div></button>`; }).join('') : '<div class="empty" style="padding:20px">Ei vielä segmenttejä.</div>'}`;
+  showSheet();
+  $('sheet').querySelectorAll('[data-sg]').forEach(b => b.onclick = e => { e.stopPropagation(); openSeg(b.dataset.sg); });
+}
+function openSeg(id) {
+  const s = loadSegs().find(x => x.id === id); if (!s) return openSegs();
+  const b = segBest(s), runs = [...(s.runs || [])].sort((a, c) => a.t - c.t).slice(0, 5);
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">🏁 ${esc(s.name)}<button data-a="segs">Takaisin</button></div>
+    <div class="info">${fmtDist(s.len || lineLen(s.pts))} · ${b != null ? `oma ennätys ${fmtDur(b)} · ${s.runs.length} ajoa` : 'et ole vielä ajanut tätä'}</div>
+    <div class="mpsec">Tulostaulu</div><div class="mprank" id="sgBoard"><div class="info">Haetaan kavereiden aikoja…</div></div>
+    ${runs.length ? `<div class="mpsec">Omat parhaat</div><div class="mprank">${runs.map((r, k) => `<div class="rrow"><b class="pos">${k + 1}</b><div class="nm">${new Date(r.date).toLocaleDateString('fi-FI')} ${fmtClock(new Date(r.date))}</div><div class="tm"><b class="num">${fmtDur(r.t)}</b></div></div>`).join('')}</div>` : ''}
+    <button class="mi" id="sgShare">📤<div>Jaa kavereille<div class="zl">Linkillä kaveri saa saman segmentin ja tulostaulun</div></div></button>
+    <button class="mi" id="sgMap">🗺️<div>Näytä kartalla</div></button>
+    ${nav ? '' : '<button class="mi" id="sgGo">🚗<div>Aja segmentin alkuun</div></button>'}
+    <button class="mi danger" id="sgDel">${I.stop}<span>Poista segmentti</span></button>`;
+  showSheet();
+  $('sgShare').onclick = async e => { e.stopPropagation(); const url = segLink(s); bump('share'); try { if (navigator.share) await navigator.share({ title: 'Segmentti: ' + s.name, text: `Aja segmentti ${s.name} Kartta Ukossa ja yritä voittaa aikani!`, url }); else { await navigator.clipboard.writeText(url); toast('Linkki kopioitu leikepöydälle.'); } } catch {} };
+  $('sgMap').onclick = e => { e.stopPropagation(); closeMenu(); $('history').hidden = true; if (nav && !nav.done) { nav.free = true; $('recB').hidden = false; } const bb = new maplibregl.LngLatBounds(); s.pts.forEach(p => bb.extend(p)); follow = false; map.fitBounds(bb, { padding: 70, duration: 800, pitch: 0, bearing: 0 }); };
+  const go = $('sgGo'); if (go) go.onclick = e => { e.stopPropagation(); closeMenu(); $('history').hidden = true; planTo({ name: 'Segmentti: ' + s.name, sub: 'Segmentin alku', pos: s.pts[0] }); };
+  $('sgDel').onclick = e => { e.stopPropagation(); const el = $('sgDel'); if (!el.dataset.sure) { el.dataset.sure = 1; el.lastChild.textContent = 'Paina uudelleen poistaaksesi'; return; } saveSegs(loadSegs().filter(x => x.id !== id)); openSegs(); };
+  fetchBoard(s).then(list => {
+    const el = $('sgBoard'); if (!el) return;
+    const mine = segBest(s), rows = list.filter(r => r.id !== MYID);
+    if (mine != null) rows.push({ id: MYID, name: profName(), t: mine, color: myCar().color, n: s.runs.length });
+    rows.sort((a, c) => a.t - c.t);
+    el.innerHTML = rows.length ? rows.map((r, k) => `<div class="rrow${r.id === MYID ? ' mine' : ''}"><b class="pos">${k + 1}</b><i style="background:${r.color}"></i><div class="nm">${esc(r.name)}${r.id === MYID ? ' <span class="mee">(sinä)</span>' : ''}<small>${r.n} ${r.n === 1 ? 'ajo' : 'ajoa'}</small></div><div class="tm"><b class="num">${fmtDur(r.t)}</b>${k ? `<small>+${fmtDur(r.t - rows[0].t)}</small>` : '<small class="win">kärjessä</small>'}</div></div>`).join('') : '<div class="info">Ei vielä aikoja. Jaa segmentti kavereille ja ajakaa se läpi.</div>';
+  }).catch(err => { const el = $('sgBoard'); if (el) el.innerHTML = `<div class="info">${esc(err.message)}</div>`; });
+}
+function openSegCreate(rec) {
+  const tr = rec.track.filter(p => p.length > 3); if (tr.length < 10) { toast('Ajossa on liian vähän pisteitä segmentille.'); return; }
+  const T = tr[tr.length - 1][0], st = { a: Math.round(tr.length * .2), b: Math.round(tr.length * .6) };
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Uusi segmentti<button data-a="close">Sulje</button></div>
+    <div class="info">Valitse tienpätkän alku ja loppu ajosta ${esc(rec.title || rec.name)}. Keltainen alue on segmentti.</div>
+    <div id="scCh"></div>
+    <label class="fl">Alku<input type="range" id="scA" min="0" max="${tr.length - 1}" value="${st.a}"></label>
+    <label class="fl">Loppu<input type="range" id="scB" min="0" max="${tr.length - 1}" value="${st.b}"></label>
+    <div class="info" id="scInfo" style="text-align:center"></div>
+    <div class="jrow"><input id="scN" maxlength="30" placeholder="Nimi, esim. Kirkonmäki" style="letter-spacing:0;text-transform:none"><button class="big prim" id="scOk">Tallenna</button></div>`;
+  showSheet();
+  const len = () => lineLen(tr.slice(st.a, st.b + 1).map(p => [p[1], p[2]]));
+  const draw = () => {
+    $('scCh').innerHTML = speedChart(rec.track, null, { t0: 0, t1: Math.max(60, T), sel: [tr[st.a][0], tr[st.b][0]] });
+    const L = len(); $('scInfo').innerHTML = `Pituus <b style="color:#fff">${fmtDist(L)}</b> · aika ${fmtDur(tr[st.b][0] - tr[st.a][0])}${L < 300 ? ' · <span style="color:#ff9d3a">vähintään 300 m</span>' : ''}`;
+  };
+  $('scA').oninput = () => { st.a = Math.min(+$('scA').value, st.b - 1); $('scA').value = st.a; draw(); };
+  $('scB').oninput = () => { st.b = Math.max(+$('scB').value, st.a + 1); $('scB').value = st.b; draw(); };
+  $('scOk').onclick = e => {
+    e.stopPropagation();
+    const name = $('scN').value.trim(); if (!name) { $('scN').focus(); toast('Anna segmentille nimi.'); return; }
+    if (len() < 300) { toast('Segmentin pitää olla vähintään 300 m.'); return; }
+    const pts = resample(tr.slice(st.a, st.b + 1).map(p => [p[1], p[2]]), 25).slice(0, 400);
+    const s = { id: Math.random().toString(36).slice(2, 10), name: cleanName(name).slice(0, 30), pts, len: lineLen(pts), created: Date.now(), runs: [{ t: Math.round((tr[st.b][0] - tr[st.a][0]) * 10) / 10, date: rec.date }] };
+    saveSegs([...loadSegs(), s]); bump('segNew'); publishSeg(s); toast(`Segmentti ${s.name} luotu. Aikasi mitataan aina, kun ajat sen läpi.`, 4500); openSeg(s.id);
+  };
+  draw();
+}
+
+// ----- Lähin polttoaineasema -----
+const fuelIc = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h7A1.5 1.5 0 0 1 14 3.5V20h1v2H3v-2h1zM6 4v6h6V4z"/><path d="M15 6.5 16.4 5l3.1 3.1c.3.3.5.7.5 1.1V17a2.5 2.5 0 0 1-5 0v-3h-1v-2h2a1 1 0 0 1 1 1v4a.5.5 0 0 0 1 0v-5.5a2 2 0 0 1-1.6-2V8.1z"/></svg>';
+async function nearestFuel() {
+  if (!me) { toast('Odotetaan sijaintia…'); return; }
+  bump('fuel');
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Lähin polttoaineasema<button data-a="close">Sulje</button></div><div class="info" id="fuInfo">Haetaan asemia lähistöltä…</div><div id="fuList" style="display:grid;gap:8px"></div>`;
+  showSheet();
+  let list = [];
+  try {
+    for (const R of [8000, 30000]) {
+      const [lo, la] = me.pos, q = `[out:json][timeout:20];(node["amenity"="fuel"](around:${R},${la.toFixed(5)},${lo.toFixed(5)});way["amenity"="fuel"](around:${R},${la.toFixed(5)},${lo.toFixed(5)}););out center 60;`;
+      const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+      if (!r.ok) throw new Error('palvelu vastasi ' + r.status);
+      const j = await r.json();
+      list = (j.elements || []).map(el => { const lon = el.lon ?? el.center?.lon, lat = el.lat ?? el.center?.lat; if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null; const t = el.tags || {}; return { pos: [lon, lat], name: cleanName(t.name || t.brand || 'Polttoaineasema').slice(0, 40), brand: t.brand && t.brand !== t.name ? cleanName(t.brand) : '', d: dist(me.pos, [lon, lat]) }; }).filter(Boolean);
+      if (list.length) break;
+    }
+  } catch (e) { if ($('fuInfo')) $('fuInfo').textContent = 'Asemia ei saatu haettua: ' + e.message; return; }
+  if (!$('fuList')) return;
+  if (!list.length) { $('fuInfo').textContent = 'Lähistöltä ei löytynyt polttoaineasemia.'; return; }
+  const hd = nav ? (nav.hd ?? heading()) : null;
+  list.forEach(x => { x.ahead = hd == null || Math.abs(angDiff(hd, bearing(me.pos, x.pos))) <= 100; x.score = x.d * (x.ahead ? 1 : 2.5); });
+  list.sort((a, b) => a.score - b.score); list = list.slice(0, 4);
+  $('fuInfo').textContent = nav ? 'Valitse asema, niin se lisätään reitille pysähdykseksi. Edessä olevat asemat ovat ensin.' : 'Valitse asema, niin reitti lasketaan sinne.';
+  $('fuList').innerHTML = list.map((x, i) => `<button class="mi" data-fi="${i}">${fuelIc}<div style="flex:1;min-width:0">${esc(x.name)}<div class="zl">${fmtDist(x.d)} linnuntietä${x.brand ? ' · ' + esc(x.brand) : ''}${nav && !x.ahead ? ' · takana' : ''}</div></div><span class="v">${nav ? 'Pysähdy' : 'Aja'}</span></button>`).join('');
+  $('fuList').querySelectorAll('[data-fi]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = list[+b.dataset.fi]; closeMenu(); if (nav && dest) setVia(x); else planTo({ name: x.name, sub: 'Polttoaineasema', pos: x.pos }); });
+}
+async function setVia(st) {
+  nav.via = { name: st.name, pos: st.pos };
+  say(`Reititetään tankkausasemalle ${st.name}.`); $('bText').textContent = 'Lasketaan reittiä asemalle…';
+  try { route = await fetchRoute(me.pos, dest.pos, nav.via); nav.hasProj = false; nav.pd = null; nav.fix = null; nav.announced.clear(); nav.offCount = 0; lastKey = ''; showCams(route); navUpdate(); toast(`Pysähdys lisätty: ${st.name}`, 3000); }
+  catch { nav.via = null; toast('Reittiä asemalle ei saatu.'); }
+}
+const fuelBanner = '<g transform="translate(-30 -32) scale(2.6)"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h7A1.5 1.5 0 0 1 14 3.5V20h1v2H3v-2h1zM6 4v6h6V4z" fill="#fff"/><path d="M15 6.5 16.4 5l3.1 3.1c.3.3.5.7.5 1.1V17a2.5 2.5 0 0 1-5 0v-3h-1v-2h2a1 1 0 0 1 1 1v4a.5.5 0 0 0 1 0v-5.5a2 2 0 0 1-1.6-2V8.1z" fill="#fff"/></g>';
+
+// ----- Keli reitillä (Open-Meteo) -----
+const WXC = c => c === 0 ? ['☀️', 'Selkeää'] : c <= 2 ? ['🌤️', 'Puolipilvistä'] : c === 3 ? ['☁️', 'Pilvistä'] : c <= 48 ? ['🌫️', 'Sumua'] : c <= 55 ? ['🌦️', 'Tihkua'] : c <= 57 ? ['🧊', 'Jäätävää tihkua'] : c <= 65 ? ['🌧️', 'Sadetta'] : c <= 67 ? ['🧊', 'Jäätävää sadetta'] : c <= 77 ? ['🌨️', 'Lumisadetta'] : c <= 82 ? ['🌦️', 'Sadekuuroja'] : c <= 86 ? ['🌨️', 'Lumikuuroja'] : ['⛈️', 'Ukkosta'];
+function wxWarn(temp, pr, sn, code, gust) {
+  const w = [];
+  if ([56, 57, 66, 67].includes(code)) w.push([3, 'Jäätävää sadetta, erittäin liukasta']);
+  else if (temp <= 2 && temp >= -5 && (pr > .1 || sn > 0)) w.push([2, 'Liukkaan kelin vaara']);
+  else if (temp <= 1.5 && temp >= -2) w.push([1, 'Lämpötila nollan tuntumassa, varo liukkautta']);
+  if (sn >= .5) w.push([2, 'Lumisadetta, heikko näkyvyys']);
+  if (pr >= 2 && temp > 2) w.push([2, 'Runsasta sadetta, vesiliirron vaara']);
+  if (code === 45 || code === 48) w.push([1, 'Sumua, heikko näkyvyys']);
+  if (code >= 95) w.push([2, 'Ukkosta']);
+  if (gust >= 20) w.push([1, 'Kovia tuulenpuuskia']);
+  return w;
+}
+async function openWeather() {
+  if (!me && !route) { toast('Odotetaan sijaintia…'); return; }
+  bump('weather');
+  const onRoute = !!route, from = nav ? (nav.pd ?? nav.progress ?? 0) : 0;
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">${onRoute ? 'Keli reitillä' : 'Keli nyt'}<button data-a="back">Takaisin</button></div><div id="wxBody"><div class="info">Haetaan sääennustetta…</div></div>`;
+  showSheet();
+  const samples = onRoute ? [0, 1, 2, 3, 4, 5].map(k => { const d = from + (route.total - from) * k / 5; return { d: d - from, pos: route.pt(d), at: Date.now() + route.duration * (d - from) / Math.max(1, route.total) * 1000 }; }) : [{ d: 0, pos: me.pos, at: Date.now() }];
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${samples.map(s => s.pos[1].toFixed(3)).join(',')}&longitude=${samples.map(s => s.pos[0].toFixed(3)).join(',')}&hourly=temperature_2m,precipitation,snowfall,weather_code,wind_gusts_10m&wind_speed_unit=ms&past_hours=3&forecast_hours=24&timeformat=unixtime&timezone=GMT`;
+    const r = await fetch(url); if (!r.ok) throw new Error('sääpalvelu vastasi ' + r.status);
+    const j = await r.json(), arr = Array.isArray(j) ? j : [j];
+    const rows = samples.map((s, i) => {
+      const h = arr[i]?.hourly; if (!h?.time?.length) return null;
+      const ts = s.at / 1000; let k = 0; h.time.forEach((t, x) => { if (Math.abs(t - ts) < Math.abs(h.time[k] - ts)) k = x; });
+      const temp = h.temperature_2m[k], pr = [k - 2, k - 1, k, k + 1].reduce((a, x) => a + (h.precipitation[x] || 0), 0), sn = h.snowfall[k] || 0, code = h.weather_code[k], gust = h.wind_gusts_10m[k] || 0;
+      return { ...s, temp, pr, sn, code, gust, warn: wxWarn(temp, pr, sn, code, gust) };
+    }).filter(Boolean);
+    if (!$('wxBody')) return;
+    const worst = Math.max(0, ...rows.flatMap(x => x.warn.map(w => w[0]))), allW = [...new Set(rows.flatMap(x => x.warn.filter(w => w[0] === worst).map(w => w[1])))];
+    const bg = worst >= 3 ? 'rgba(255,77,94,.25)' : worst === 2 ? 'rgba(255,157,59,.22)' : worst === 1 ? 'rgba(255,210,31,.16)' : 'rgba(43,212,125,.18)';
+    $('wxBody').innerHTML = `<div class="wxsum" style="background:${bg}"><b>${worst >= 2 ? '⚠️' : worst ? '⚠️' : '✅'}</b><div><strong>${worst ? allW.join(' · ') : (onRoute ? 'Ei kelivaroituksia reitillä' : 'Ei kelivaroituksia')}</strong><small>${onRoute ? `${rows.length} pistettä reitin varrella, arvioidulla ohitusajalla` : 'Nykyinen sijainti'}</small></div></div>
+      <div class="wxl">${rows.map(x => { const [ic, tx] = WXC(x.code); return `<div class="wxr"><div class="wk">${onRoute ? (x.d < 50 ? 'Nyt' : '+' + fmtDist(x.d)) : 'Nyt'}<small>klo ${fmtClock(new Date(x.at))}</small></div><b>${ic}</b><div class="wt num">${Math.round(x.temp)}°</div><div class="wd">${tx}${x.pr > .05 ? ` · ${x.pr.toFixed(1).replace('.', ',')} mm` : ''}${x.gust >= 12 ? ` · puuskat ${Math.round(x.gust)} m/s` : ''}${x.warn.map(w => `<em class="w${w[0]}">${esc(w[1])}</em>`).join('')}</div></div>`; }).join('')}</div>
+      <div class="info" style="text-align:center;font-size:12px">Sää: Open-Meteo. Arvio, ei virallinen varoitus.</div>`;
+  } catch (e) { if ($('wxBody')) $('wxBody').innerHTML = `<div class="info">Sääennustetta ei saatu: ${esc(e.message)}</div>`; }
+}
+
+// ----- Ajon uusinta: nopeutettu animaatio ja graafi samaan aikaan -----
+const SPC = [[0, [58, 123, 255]], [40, [43, 212, 125]], [70, [255, 210, 31]], [100, [255, 138, 31]], [125, [255, 77, 94]]];
+function speedColor(v) { for (let i = 1; i < SPC.length; i++) if (v <= SPC[i][0]) { const [a, ca] = SPC[i - 1], [b, cb] = SPC[i]; return 'rgb(' + mixC(ca, cb, (v - a) / (b - a)).join(',') + ')'; } return 'rgb(255,77,94)'; }
+let rp = null;
+function openReplay(rec, back) {
+  const tr = (rec.track || []).filter(p => p.length > 3); if (tr.length < 3) { toast('Tästä ajosta ei ole tarpeeksi pisteitä uusintaan.'); return; }
+  const ss = speedSeries(tr), fs = []; let cur = null;
+  for (let i = 1; i < tr.length; i++) { const v = (ss[i - 1][1] + ss[i][1]) / 2, bk = Math.round(v / 5); if (!cur || cur.bk !== bk) { cur = { bk, c: [[tr[i - 1][1], tr[i - 1][2]]], col: speedColor(v) }; fs.push(cur); } cur.c.push([tr[i][1], tr[i][2]]); }
+  map.getSource('replay')?.setData({ type: 'FeatureCollection', features: fs.map(f => ({ type: 'Feature', properties: { c: f.col }, geometry: { type: 'LineString', coordinates: f.c } })) });
+  rp = { rec, tr, t: 0, T: tr[tr.length - 1][0], speed: 30, play: true, back, last: performance.now(), lastUi: 0, follow: true, brg: 0, lastPos: null };
+  $('history').hidden = true; $('result').hidden = true; closeMenu();
+  document.body.classList.add('replaying');
+  $('rpT').textContent = rec.title || rec.name;
+  $('rpSp').innerHTML = [10, 30, 60, 120].map(s => `<button data-sp="${s}" class="${s === rp.speed ? 'on' : ''}">${s}×</button>`).join('');
+  $('rpLeg').innerHTML = SPC.map(([v]) => `<span><i style="background:${speedColor(v)}"></i>${v}</span>`).join('') + '<span>km/h</span>';
+  $('replay').hidden = false;
+  const bb = new maplibregl.LngLatBounds(); tr.forEach(p => bb.extend([p[1], p[2]]));
+  map.fitBounds(bb, isLand() ? { padding: { top: 30, bottom: 30, left: innerWidth * .48, right: 30 }, duration: 0, pitch: 0, bearing: 0 } : { padding: { top: 40, bottom: $('replay').offsetHeight + 20, left: 30, right: 30 }, duration: 0, pitch: 0, bearing: 0 });
+  rp.fitZ = map.getZoom();
+  setTimeout(() => { if (rp) map.easeTo({ center: [tr[0][1], tr[0][2]], zoom: Math.max(rp.fitZ, 14.5), duration: 900 }); }, 700);
+  bump('replay');
+  requestAnimationFrame(rpLoop);
+}
+function rpPos() { const g = trackAt(rp.tr, rp.t); if (!g) return null; if (rp.lastPos && dist(rp.lastPos, g.pos) > .6) rp.brg = bearing(rp.lastPos, g.pos); rp.lastPos = g.pos; return g.pos; }
+function rpLoop(now) {
+  if (!rp) return;
+  requestAnimationFrame(rpLoop);
+  const dt = Math.min(.1, (now - rp.last) / 1000); rp.last = now;
+  if (rp.play) { rp.t = Math.min(rp.T, rp.t + dt * rp.speed); if (rp.t >= rp.T) { rp.play = false; $('rpPlay').textContent = '↺'; } }
+  const pos = rpPos(); if (!pos) return;
+  map.getSource('cars3d')?.setData({ type: 'FeatureCollection', features: carModelPolys(pos, rp.brg, myCar().model, myCar().color, carScale()) });
+  if (rp.follow && !mapTouch) map.jumpTo({ center: pos, padding: isLand() ? { top: 0, bottom: 0, left: innerWidth * .46, right: 0 } : { top: 0, bottom: $('replay').offsetHeight * .8, left: 0, right: 0 } });
+  if (now - rp.lastUi > 110) {
+    rp.lastUi = now;
+    $('rpCh').innerHTML = speedChart(rp.rec.track, null, { t0: 0, t1: Math.max(60, rp.T), cursor: rp.t });
+    const v = seriesAt(speedSeries(rp.tr), rp.t);
+    $('rpRead').innerHTML = `<b class="num">${fmtDur(rp.t)}</b> / ${fmtDur(rp.T)} · klo ${fmtClock(new Date(rp.rec.date + rp.t * 1000))} · <b class="num" style="color:${speedColor(v || 0)}">${v == null ? '–' : Math.round(v)} km/h</b>`;
+    if (document.activeElement !== $('rpSl')) $('rpSl').value = Math.round(rp.t / rp.T * 1000);
+  }
+}
+function closeReplay() {
+  if (!rp) return;
+  const back = rp.back; rp = null;
+  $('replay').hidden = true; document.body.classList.remove('replaying');
+  map.getSource('replay')?.setData(emptyFC); map.getSource('cars3d')?.setData(emptyFC);
+  map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+  if (back === 'history') openHistory(); else if (back === 'result') $('result').hidden = false;
+  else if (me) map.easeTo({ center: me.pos, zoom: 15.5, pitch: 0, bearing: 0 });
+}
+$('rpX').onclick = closeReplay;
+$('rpPlay').onclick = () => { if (!rp) return; if (rp.t >= rp.T) rp.t = 0; rp.play = !rp.play; $('rpPlay').textContent = rp.play ? '⏸' : '▶'; };
+$('rpSp').onclick = e => { const b = e.target.closest('[data-sp]'); if (!b || !rp) return; rp.speed = +b.dataset.sp; $('rpSp').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+$('rpF').onclick = () => { if (!rp) return; rp.follow = !rp.follow; $('rpF').classList.toggle('on', rp.follow); };
+$('rpSl').oninput = () => { if (!rp) return; rp.t = rp.T * $('rpSl').value / 1000; rp.lastPos = null; if (rp.t < rp.T) $('rpPlay').textContent = rp.play ? '⏸' : '▶'; };
+{
+  const ch = $('rpCh'); let down = false;
+  const seek = e => { const r = ch.querySelector('svg')?.getBoundingClientRect(); if (!r || !rp) return; const vx = (e.clientX - r.left) / r.width * CW; rp.t = clamp((vx - CL) / (CW - CL - CR), 0, 1) * Math.max(60, rp.T); rp.t = Math.min(rp.t, rp.T); rp.lastPos = null; };
+  ch.addEventListener('pointerdown', e => { down = true; ch.setPointerCapture(e.pointerId); seek(e); });
+  ch.addEventListener('pointermove', e => { if (down) seek(e); });
+  ['pointerup', 'pointercancel'].forEach(ev => ch.addEventListener(ev, () => { down = false; }));
+}
+map.on('dragstart', () => { if (rp) { rp.follow = false; $('rpF').classList.remove('on'); } });
+
+// ----- Valikon toiminnot -----
+const V18 = {
+  ach: () => openAch(),
+  segs: () => openSegs(),
+  wx: () => openWeather(),
+  fuel: () => nearestFuel(),
+  nt: b => { nightPref = +b.dataset.v; localStorage.setItem('ajoar-night', nightPref); applyNight(true); openMenu(); },
+};
+$('fuelB').onclick = nearestFuel;
+$('fuelD').onclick = nearestFuel;
+window.addEventListener('resize', () => { if (nav && !nav.done && !nav.warm && isLand()) nav.land = true; });
+setPuck();
+if (map.loaded()) { drawSegs(); applyNight(true); }
+importSegFromHash();
+
+// ----- Kartan toipuminen: kuvalaattojen virheet ja WebGL-kontekstin menetys -----
+{
+  let tileErr = 0, tileOk = 0, warned = false;
+  map.on('error', e => { if (e?.sourceId && ['sat', 'roads', 'labels'].includes(e.sourceId)) tileErr++; });
+  map.on('data', e => { if (e.dataType === 'source' && e.sourceId === 'sat' && e.tile) tileOk++; });
+  setInterval(() => {
+    if (tileErr > 6 && tileOk === 0) {
+      if (!warned) { warned = true; toast('Satelliittikuvia ei saatu ladattua. Yritetään uudelleen…', 4000); }
+      tileErr = 0; ['sat', 'roads', 'labels'].forEach(id => { const src = map.getSource(id); src?.setTiles?.([id === 'sat' ? TILE_SAT : id === 'roads' ? TILE_ROADS : TILE_LABELS]); });
+    }
+    if (tileOk) { tileOk = 0; tileErr = 0; warned = false; }
+  }, 8000);
+  const cv = map.getCanvas();
+  cv.addEventListener('webglcontextlost', () => { map._ctxLost = true; });
+  cv.addEventListener('webglcontextrestored', () => { map._ctxLost = false; map.triggerRepaint(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    map.resize(); map.triggerRepaint();
+    const gl = cv.getContext('webgl2') || cv.getContext('webgl');
+    if ((map._ctxLost || gl?.isContextLost?.()) && !nav) setTimeout(() => location.reload(), 300);
+  });
 }
 // Kutsulinkki ?ryhma=KOODI avaa liittymisen
 if (QS.get('ryhma')) setTimeout(mpMenuSheet, 600);
