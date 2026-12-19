@@ -73,7 +73,8 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 #bText{font-weight:700;font-size:17px;line-height:1.2}
 #bThen{display:flex;align-items:center;gap:8px;padding:7px 16px;background:#064631;font-weight:700;font-size:15px}
 #bThen svg{width:20px;height:20px;flex:none}
-#srcB{position:absolute;z-index:5;right:12px;bottom:calc(84px + var(--sab));padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.55);font-size:12px;font-weight:700;color:#fff}
+#srcB{position:absolute;z-index:5;right:12px;bottom:calc(86px + var(--sab));min-height:36px;padding:0 12px;border-radius:18px;background:rgba(0,0,0,.65);font-size:13px;font-weight:700;color:#fff}
+#ver{position:absolute;z-index:4;left:12px;bottom:calc(86px + var(--sab));font-size:11px;color:rgba(255,255,255,.6);text-shadow:0 1px 2px #000}
 #ghostChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:800;font-size:15px;color:#fff;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #banner.then ~ #ghostChip{top:calc(160px + var(--sat))}
 #hud{position:absolute;z-index:5;left:10px;right:10px;bottom:calc(10px + var(--sab));display:flex;gap:8px;max-width:560px}
@@ -165,7 +166,7 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
       <div id="bThen" hidden></div>
     </div>
     <div id="ghostChip" hidden></div>
-    <div id="srcB">Suunta: –</div>
+    <button id="srcB">Suunta: –</button>
     <div id="hud">
       <div class="tile" id="spd"><b class="num" id="spdV">0</b><small>km/h</small></div>
       <div class="tile" id="eta"><b class="num" id="etaV">–</b><small class="num" id="remV">–</small></div>
@@ -180,6 +181,7 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
     <div id="hlist"></div>
   </div>
   <div id="toast" hidden></div>
+  <div id="ver">v4 · kompassi</div>
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -760,6 +762,11 @@ function openHistory() {
   $('history').hidden = false;
 }
 $('histB').onclick = openHistory;
+// Kompassin lupa uudelleen napauttamalla merkkiä (iOS vaatii napautuksen)
+$('srcB').onclick = async () => {
+  await askMotion();
+  setTimeout(() => toast(compassFresh() ? 'Kompassi toimii.' : 'Kompassilukemia ei tule. Tarkista: Asetukset → Apit → Safari → Liike ja suunta, ja lataa sivu uudelleen.', 4000), 1200);
+};
 $('hClose').onclick = () => $('history').hidden = true;
 $('locate').onclick = () => { follow = true; if (me) map.easeTo({ center: me.pos, zoom: Math.max(map.getZoom(), 15), duration: 600 }); else toast('Sijaintia ei vielä ole.'); };
 
