@@ -476,6 +476,14 @@ body.searching #top{border-radius:0;border:0;gap:8px}
 body.searching #dialH,body.searching .grabh{display:none}
 #pgHint{border-radius:14px}
 @media (orientation:landscape) and (max-height:560px){#top{max-width:420px;right:auto}#locate{bottom:calc(14px + var(--sab))}#fuelB{bottom:calc(76px + var(--sab))}body:not(.driving) .maplibregl-ctrl-bottom-right{bottom:0}}
+
+/* v21: valikon välilehdet */
+.mtabs{flex:none}
+.mpages{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain;margin:0 -14px;-webkit-overflow-scrolling:touch}
+.mpages::-webkit-scrollbar{display:none}
+#sheet:has(.mpages){touch-action:pan-x pan-y}
+.mpg{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;gap:8px;align-content:start;padding:0 14px}
+.mdots{display:flex;justify-content:center;gap:6px;margin:-2px 0 2px}.mdots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.25)}.mdots i.on{background:#fff}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1537,36 +1545,45 @@ const I = {
   cam: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M3 8h11l3-3h3v8h-3l-3-3H3z"/><path d="M6 10v8h2v-8z"/></svg>',
   flag: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M5 22V3h2v1h12l-2.5 4.5L19 13H7v9z"/></svg>',
 };
+let menuTab = 0;
+const MENU_TABS = ['Kartta', 'Asetukset', 'Muut'];
 function openMenu() {
-  const it = [], src = compassFresh() ? 'käytössä' : 'ei käytössä (GPS-suunta)';
-  if (nav && route) {
-    const remS = route.duration * nav.remaining / Math.max(1, route.total);
-    it.push(`<div class="info">Matkaa jäljellä ${fmtDist(nav.remaining)} · noin ${fmtMin(remS)}${route.curves ? ` · ${route.curves} tiukkaa mutkaa reitillä` : ''}</div>`);
-  }
-  if (nav) it.push(`<button class="mi" data-a="stats">${IC.chart}Matkatiedot<span class="v">nopeus ajan funktiona</span></button>`);
-  it.push(`<button class="mi" data-a="fuel">${IC.fuel}Lähin ABC tai St1<span class="v">${nav ? 'pysähdys reitille' : 'hae'}</span></button>`);
-  it.push(`<button class="mi" data-a="wx">${IC.wx}${route ? 'Keli reitillä' : 'Keli nyt'}<span class="v">liukkaus, sade</span></button>`);
-  it.push(`<div class="mi vm">${I.vol}<div style="flex:1;display:grid;gap:4px;padding:8px 0"><div>Ääniopastus <span class="v" id="vLab" style="margin-left:6px">${VOICE_LABELS[voiceMode]}</span></div><input type="range" id="vSl" min="0" max="2" step="1" value="${voiceMode}" aria-label="Ääniopastus"><div class="vlab"><span>Pois</span><span>Nopeuskamerat</span><span>Kaikki</span></div></div></div>`);
-  it.push(`<button class="mi" data-a="zoomSl">${I.zoom}Kartan zoom<span class="v">${nav ? zoomLabel() : 'säädä'}</span></button>`);
-  it.push(`<button class="mi" data-a="mode">${mode === 'd3' ? I.top : I.d3}${mode === 'd3' ? 'Näytä kartta ylhäältä' : 'Näytä 3D-näkymä'}</button>`);
-  it.push(`<div class="mi">${IC.moon}Yötila<div class="seg ntseg">${NIGHT_LABELS.map((l, i) => `<button data-a="nt" data-v="${i}" class="${i === nightPref ? 'on' : ''}">${l}</button>`).join('')}</div></div>`);
-  it.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · korjaus ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
-  if (nav && !nav.done) it.splice(nav.mp ? 2 : 1, 0, `<button class="mi" data-a="share">${IC.pin}Jaa sijainti ja saapumisaika<span class="v">${share ? 'jaossa' : 'vain tämä matka'}</span></button>`);
-  if (!nav) it.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
-  it.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
-  if (!isStandalone()) it.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  it.push(`<button class="mi" data-a="segs">${IC.flag}Segmentit<span class="v">${loadSegs().length || 'luo historiasta'}</span></button>`);
-  { const g = LSget(ACHK, {}); it.push(`<button class="mi" data-a="ach">${IC.trophy}Saavutukset<span class="v">${ACH.filter(a => g[a[0]]).length}/${ACH.length}</span></button>`); }
-  if (!nav && !mp) it.push(`<button class="mi" data-a="mpMenu">${IC.group}Yhteisajo<span class="v">ajakaa yhdessä</span></button>`);
-  if (nav?.mp) it.unshift(`<button class="mi" data-a="mpStand">${IC.group}Yhteisajon tilanne</button>`);
-  if (nav) {
-    const near = nav.remaining != null && nav.remaining < 400;
-    it.push(near ? `<button class="mi okb" data-a="finish">${I.flag}Olen perillä, näytä tulos</button>` : `<button class="mi danger" data-a="stop">${I.stop}Lopeta ajo</button>`);
-  }
-  it.push('<div id="ver2">v20 · uusi ulkoasu, ABC/St1-haku</div>');
+  const src = compassFresh() ? 'käytössä' : 'ei käytössä (GPS-suunta)', A = [], B = [], C = [];
+  // 1) Kartta ja ajo: nopeat valinnat
+  if (nav?.mp) A.push(`<button class="mi" data-a="mpStand">${IC.group}Yhteisajon tilanne</button>`);
+  if (nav && !nav.done) A.push(`<button class="mi" data-a="share">${IC.pin}Jaa sijainti ja ETA<span class="v">${share ? 'jaossa' : 'vain tämä matka'}</span></button>`);
+  if (nav) A.push(`<button class="mi" data-a="stats">${IC.chart}Matkatiedot<span class="v">nopeusgraafi</span></button>`);
+  A.push(`<button class="mi" data-a="fuel">${IC.fuel}Lähin ABC tai St1<span class="v">${nav ? 'pysähdys' : 'hae'}</span></button>`);
+  A.push(`<button class="mi" data-a="wx">${IC.wx}${route ? 'Keli reitillä' : 'Keli nyt'}</button>`);
+  A.push(`<button class="mi" data-a="zoomSl">${I.zoom}Kartan zoom<span class="v">${nav ? zoomLabel() : 'säädä'}</span></button>`);
+  A.push(`<button class="mi" data-a="mode">${mode === 'd3' ? I.top : I.d3}${mode === 'd3' ? 'Kartta ylhäältä' : '3D-näkymä'}</button>`);
+  A.push(`<div class="mi">${IC.moon}Yötila<div class="seg ntseg">${NIGHT_LABELS.map((l, i) => `<button data-a="nt" data-v="${i}" class="${i === nightPref ? 'on' : ''}">${l}</button>`).join('')}</div></div>`);
+  if (!nav && !mp) A.push(`<button class="mi" data-a="mpMenu">${IC.group}Yhteisajo<span class="v">ajakaa yhdessä</span></button>`);
+  // 2) Tekniset asetukset
+  B.push(`<div class="mi vm">${I.vol}<div style="flex:1;display:grid;gap:4px;padding:8px 0"><div>Ääniopastus <span class="v" id="vLab" style="margin-left:6px">${VOICE_LABELS[voiceMode]}</span></div><input type="range" id="vSl" min="0" max="2" step="1" value="${voiceMode}" aria-label="Ääniopastus"><div class="vlab"><span>Pois</span><span>Nopeuskamerat</span><span>Kaikki</span></div></div></div>`);
+  B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
+  B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
+  if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
+  B.push(`<div id="ver2">v21 · välilehdet valikossa</div>`);
+  // 3) Muut
+  if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
+  C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
+  C.push(`<button class="mi" data-a="segs">${IC.flag}Segmentit<span class="v">${loadSegs().length || 'luo historiasta'}</span></button>`);
+  { const g = LSget(ACHK, {}); C.push(`<button class="mi" data-a="ach">${IC.trophy}Saavutukset<span class="v">${ACH.filter(a => g[a[0]]).length}/${ACH.length}</span></button>`); }
+  let top = '', bottom = '';
+  if (nav && route) { const remS = route.duration * nav.remaining / Math.max(1, route.total); top = `<div class="info">Matkaa jäljellä ${fmtDist(nav.remaining)} · noin ${fmtMin(remS)}${route.curves ? ` · ${route.curves} tiukkaa mutkaa` : ''}</div>`; }
+  if (nav) { const near = nav.remaining != null && nav.remaining < 400; bottom = near ? `<button class="mi okb" data-a="finish">${I.flag}Olen perillä, näytä tulos</button>` : `<button class="mi danger" data-a="stop">${I.stop}Lopeta ajo</button>`; }
   const ini = (profName().match(/\p{L}/u) || ['?'])[0].toUpperCase();
-  $('sheet').innerHTML = `<div class="grab"></div><div class="mh2"><b>${nav ? 'Ajo' : 'Kartta Ukko'}</b><button class="avatar" data-a="prof" style="background:${myCar().color}" aria-label="Profiili: ${esc(profName())}" title="${esc(profName())}">${esc(ini)}</button></div>` + it.join('');
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh2"><b>${nav ? 'Ajo' : 'Kartta Ukko'}</b><button class="avatar" data-a="prof" style="background:${myCar().color}" aria-label="Profiili: ${esc(profName())}" title="${esc(profName())}">${esc(ini)}</button></div>${top}
+    <div class="seg mtabs" id="mTabs">${MENU_TABS.map((t, i) => `<button data-t="${i}">${t}</button>`).join('')}</div>
+    <div class="mpages" id="mPages">${[A, B, C].map(x => `<div class="mpg">${x.join('')}</div>`).join('')}</div>
+    <div class="mdots">${MENU_TABS.map((_, i) => `<i data-d="${i}"></i>`).join('')}</div>${bottom}`;
   showSheet();
+  const pg = $('mPages'), setTab = (i, smooth) => { menuTab = i; pg.scrollTo({ left: i * pg.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); mark(i); };
+  const mark = i => { $('mTabs').querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === i)); $('sheet').querySelectorAll('.mdots i').forEach((d, k) => d.classList.toggle('on', k === i)); };
+  requestAnimationFrame(() => setTab(menuTab, false));
+  $('mTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; e.stopPropagation(); setTab(+b.dataset.t, true); };
+  pg.onscroll = () => { const i = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth)); if (i !== menuTab) { menuTab = i; mark(i); } };
   const vs = $('vSl');
   vs.oninput = () => { voiceMode = +vs.value; localStorage.setItem('ajoar-voicemode', voiceMode); $('vLab').textContent = VOICE_LABELS[voiceMode]; try { speechSynthesis.cancel(); } catch {} };
   vs.onchange = () => { if (voiceMode === 2) say('Ääniopastus päällä.'); else if (voiceMode === 1) say('Vain nopeuskamerat.', 'cam'); };
@@ -1672,7 +1689,7 @@ const closeMenu = () => {
 {
   const sh = $('sheet'); let y0 = null, dy = 0, t0 = 0, moved = false;
   sh.addEventListener('pointerdown', e => {
-    if (!e.target.closest('.grab,.mh') || e.target.closest('input,textarea')) return;
+    if (!e.target.closest('.grab,.mh,.mh2') || e.target.closest('input,textarea')) return;
     y0 = e.clientY; dy = 0; t0 = performance.now(); moved = false;
   });
   window.addEventListener('pointermove', e => {
