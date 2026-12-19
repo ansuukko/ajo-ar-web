@@ -1615,7 +1615,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v22 · sujuvampi esikatselu</div>`);
+  B.push(`<div id="ver2">v22b · asemahaku Photonilla</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -2641,22 +2641,54 @@ async function overpass(q, ms = 12000) {
 const FUEL_BRANDS = [['ABC', /\babc\b/i, '#e2001a'], ['St1', /\bst\s?1\b/i, '#ffd400']];
 const fuelBrand = t => { const s = [t.brand, t.name, t.operator].filter(Boolean).join(' '); return FUEL_BRANDS.find(b => b[1].test(s)) || null; };
 let fuelCache = null; // { pos, t, list }
+async function fuelPhoton() {
+  // Ensisijainen haku: Photon (nopea, ei aikakatkaisuja). Haetaan molemmat merkit rinnakkain ja suodatetaan polttoaineasemiin.
+  const [lo, la] = me.pos;
+  const one = async q => {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 7000);
+    try {
+      const r = await fetch(`${PHOTON}?q=${encodeURIComponent(q)}&lon=${lo.toFixed(4)}&lat=${la.toFixed(4)}&osm_tag=amenity:fuel&limit=25&location_bias_scale=0.1&zoom=12&bbox=${REGION.join(',')}`, { signal: ac.signal });
+      clearTimeout(to); if (!r.ok) throw new Error('palvelu vastasi ' + r.status);
+      return (await r.json()).features || [];
+    } catch (e) { clearTimeout(to); throw e.name === 'AbortError' ? new Error('palvelu ei vastannut ajoissa') : e; }
+  };
+  const res = await Promise.allSettled([one('ABC'), one('St1'), one('St1 asema')]);
+  if (res.every(x => x.status === 'rejected')) throw res[0].reason;
+  const seen = new Set(), list = [];
+  res.forEach(x => (x.value || []).forEach(f => {
+    const pr = f.properties || {}, c = f.geometry?.coordinates; if (!c || !Number.isFinite(c[0])) return;
+    if (pr.osm_value && pr.osm_value !== 'fuel') return;
+    const br = fuelBrand({ name: pr.name, brand: pr.brand, operator: pr.operator }); if (!br) return;
+    const k = c[0].toFixed(4) + ',' + c[1].toFixed(4); if (seen.has(k)) return; seen.add(k);
+    list.push({ pos: [c[0], c[1]], brand: br[0], col: br[2], name: cleanName(pr.name || br[0]).slice(0, 40), city: pr.city || pr.county || '', d: dist(me.pos, c) });
+  }));
+  return list.filter(x => x.d < 150000);
+}
+async function fuelOverpass(onStep) {
+  const [lo, la] = me.pos; let list = [];
+  for (const R of [15000, 40000]) {
+    const a = `(around:${R},${la.toFixed(4)},${lo.toFixed(4)})`;
+    // kevyt kysely: kaikki asemat, merkki suodatetaan selaimessa
+    const q = `[out:json][timeout:10];nwr["amenity"="fuel"]${a};out center tags 300;`;
+    onStep?.(R);
+    const j = await overpass(q, 9000);
+    const seen = new Set();
+    list = (j.elements || []).map(el => { const lon = el.lon ?? el.center?.lon, lat = el.lat ?? el.center?.lat; if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null; const t = el.tags || {}, br = fuelBrand(t); if (!br) return null; return { pos: [lon, lat], brand: br[0], col: br[2], name: cleanName(t.name || br[0]).slice(0, 40), city: t['addr:city'] || '', d: dist(me.pos, [lon, lat]) }; }).filter(x => x && !seen.has(x.pos.join()) && seen.add(x.pos.join()));
+    if (list.length) break;
+  }
+  return list;
+}
 async function fuelList(onStep) {
-  let list = [];
-    if (fuelCache && dist(fuelCache.pos, me.pos) < 1500 && Date.now() - fuelCache.t < 20 * 60000) list = fuelCache.list;
-    else {
-      const [lo, la] = me.pos;
-      for (const R of [25000, 80000]) {
-        const a = `(around:${R},${la.toFixed(4)},${lo.toFixed(4)})`;
-        const q = `[out:json][timeout:25];(nwr["amenity"="fuel"]["brand"~"^(ABC|St1|St 1)$",i]${a};nwr["amenity"="fuel"]["name"~"^(ABC|St1|St 1)",i]${a};);out center 80;`;
-        onStep?.(R);
-        const j = await overpass(q);
-        const seen = new Set();
-        list = (j.elements || []).map(el => { const lon = el.lon ?? el.center?.lon, lat = el.lat ?? el.center?.lat; if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null; const t = el.tags || {}, br = fuelBrand(t); if (!br) return null; return { pos: [lon, lat], brand: br[0], col: br[2], name: cleanName(t.name || br[0]).slice(0, 40), city: t['addr:city'] || '', d: dist(me.pos, [lon, lat]) }; }).filter(x => x && !seen.has(x.pos.join()) && seen.add(x.pos.join()));
-        if (list.length) break;
-      }
-      fuelCache = { pos: me.pos, t: Date.now(), list };
-    }
+  if (fuelCache && dist(fuelCache.pos, me.pos) < 1500 && Date.now() - fuelCache.t < 20 * 60000) return fuelCache.list;
+  let list = [], err = null;
+  try { list = await fuelPhoton(); } catch (e) { err = e; }
+  // Photonista puuttuu jompikumpi merkki tai haku epäonnistui → Overpass varalla
+  const brands = new Set(list.map(x => x.brand));
+  if (!list.length || brands.size < 2) {
+    try { const more = await fuelOverpass(onStep); const seen = new Set(list.map(x => x.pos.map(v => v.toFixed(3)).join())); more.forEach(x => { const k = x.pos.map(v => v.toFixed(3)).join(); if (!seen.has(k)) { seen.add(k); list.push(x); } }); }
+    catch (e) { if (!list.length) throw err || e; }
+  }
+  fuelCache = { pos: me.pos, t: Date.now(), list };
   return list;
 }
 function fuelBest(list) {
