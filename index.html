@@ -91,6 +91,42 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 #eta .er{display:flex;align-items:baseline;gap:8px}
 #dlt{font:800 18px/1 "Barlow Condensed",sans-serif;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12)}
 #dlt{color:#fff}
+/* Yhteisajo */
+#mpChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+#banner.then ~ #mpChip{top:calc(160px + var(--sat))}
+#spd.over{box-shadow:inset 0 0 0 3px #ff4d5e}
+#cd{position:absolute;inset:0;z-index:25;display:grid;place-content:center;text-align:center;background:rgba(0,0,0,.45);pointer-events:none}
+#cd[hidden]{display:none}
+.cdn{font:800 180px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6);animation:cdp .9s ease-out}
+.cdn.go{color:#2bd47d;font-size:140px}
+.cdt{font-weight:800;font-size:20px;color:#fff;letter-spacing:.1em}
+@keyframes cdp{from{transform:scale(1.6);opacity:0}30%{opacity:1}to{transform:scale(1)}}
+#preview.lobby{max-height:calc(78vh - var(--sat));overflow-y:auto;display:grid;gap:8px}
+.mphead{display:flex;align-items:center;gap:10px}
+.mphead .code{font:800 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.15em;color:var(--cy);background:rgba(53,214,255,.12);padding:4px 10px;border-radius:10px}
+.mphead .chip{margin-left:auto;white-space:nowrap}
+.mpsec{color:var(--mut);font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
+.mpsm{color:var(--mut);font-size:14px}
+.mpwarn{background:rgba(255,157,59,.15);color:#ffc58a;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
+.mplist,.mprank{display:grid;gap:6px}
+.mprow,.rrow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 12px}
+.mprow i,.rrow i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff}
+.mprow .nm,.rrow .nm{flex:1;min-width:0;font-weight:700}
+.mprow small,.rrow small{display:block;color:var(--mut);font-weight:600;font-size:12px}
+.mee{color:var(--mut);font-weight:600;font-size:12px}
+.tag{font-size:11px;background:var(--cy);color:#04202b;border-radius:6px;padding:1px 6px;font-weight:800;vertical-align:middle}
+.rd{font-weight:800;font-size:13px;color:var(--mut)}.rd.ok{color:#2bd47d}
+.rrow.mine{background:rgba(53,214,255,.14)}
+.rrow .pos{flex:none;width:22px;font:800 22px/1 "Barlow Condensed",sans-serif;text-align:center}
+.rrow .tm{text-align:right}.rrow .tm b{font:800 20px/1 "Barlow Condensed",sans-serif;display:block}
+.rrow .tm small.win{color:#ffd21f}
+.mpM{display:flex;align-items:center;gap:6px;pointer-events:none}
+.mpM i{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.mpM span{background:rgba(70,74,80,.75);color:#fff;font-weight:800;font-size:13px;padding:3px 8px;border-radius:10px;white-space:nowrap}
+.fl{display:grid;gap:6px;color:var(--mut);font-weight:700;font-size:13px}
+.fl input,.jrow input{min-height:50px;border-radius:14px;background:rgba(255,255,255,.08);padding:0 14px;font-size:17px;color:#fff;font-weight:700}
+.jrow{display:flex;gap:8px}.jrow input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.2em}.jrow .big{width:auto;padding:0 22px;min-height:50px}
+#result .mpsec{margin-top:6px}
 /* Valikko */
 #menu{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 #menu[hidden]{display:none}
@@ -201,6 +237,7 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
       <div id="bThen" hidden></div>
     </div>
     <div id="ghostChip" hidden></div>
+    <div id="mpChip" hidden></div>
     <div id="hud">
       <div class="tile" id="spd"><b class="num" id="spdV">0</b><small>km/h</small></div>
       <div class="tile" id="eta"><div class="er"><b class="num" id="etaV">–</b><span class="num" id="dlt" hidden></span></div><small class="num" id="remV">–</small></div>
@@ -208,6 +245,7 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
     </div>
   </div>
 
+  <div id="cd" hidden></div>
   <div id="menu" hidden><div id="sheet"></div></div>
   <div class="ov" id="result" hidden></div>
   <div class="ov" id="history" hidden>
@@ -503,7 +541,7 @@ async function planTo(d, ghost = null) {
   $('preview').innerHTML = `<h2>${esc(d.name)}</h2>${d.sub ? `<p>${esc(d.sub)}</p>` : ''}
     ${ghost ? `<span class="ghostTag">Ghost: ${fmtDur(ghost.actual)} (${new Date(ghost.date).toLocaleDateString('fi-FI')})</span>` : ''}
     <div class="pstats"><div><b class="num">${fmtMin(route.duration)}</b><small>Ajoaika</small></div><div><b class="num">${fmtDist(route.total)}</b><small>Matka</small></div><div><b class="num">${fmtClock(new Date(Date.now() + route.duration * 1000))}</b><small>ETA</small></div></div>
-    <div class="prow"><button class="big sec" id="pvCancel" style="flex:1">Peruuta</button><button class="big prim" id="pvGo" style="flex:2">Aloita ajo</button></div>`;
+    <div class="prow"><button class="big sec" id="pvCancel" style="flex:1">Peruuta</button>${ghost ? '' : '<button class="big sec" data-mp="create" style="flex:1.3">Yhteisajo</button>'}<button class="big prim" id="pvGo" style="flex:2">Aloita ajo</button></div>`;
   $('pvCancel').onclick = cancelPreview;
   $('pvGo').onclick = startNav;
 }
@@ -533,6 +571,7 @@ async function startNav() {
   setTimeout(() => { if (nav && !compassFresh()) toast('Kompassi ei ole käytössä, joten suunta otetaan GPS:stä. Salli liike ja suunta, kun Safari kysyy, ja aloita ajo uudelleen.', 6000); }, 2500);
 }
 function stopNav() {
+  if (mp) mpLeave(true);
   nav = null; route = null; dest = null; ghostRec = null;
   try { speechSynthesis.cancel(); } catch {} try { wakeLock?.release(); } catch {}
   document.body.classList.remove('driving');
@@ -785,12 +824,14 @@ function finish(manual) {
       <div class="st"><small>Ajoaika</small><b class="num">${fmtDur(actual)}</b></div>
       <div class="st"><small>Matka</small><b class="num">${fmtDist(distance)}</b></div>
     </div>
+    ${nav.mp ? '<div id="mpRes" style="display:grid;gap:6px;text-align:left"></div>' : ''}
     ${ghostHtml}
     <div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:800;letter-spacing:.1em">NOPEUS MATKAN AIKANA</small>${speedChart(res.track, nav.ghost?.track)}</div>
     <button class="big prim" id="saveB">Tallenna historiaan</button>
     <button class="big sec" id="doneB">Valmis</button>
   </div>`;
   $('result').hidden = false; $('result').scrollTop = 0;
+  if (nav.mp && mp) mpFinished(res);
   say('Olet perillä. ' + (nav.ghost ? (actual < nav.ghost.actual ? 'Voitit ghostin!' : 'Ghost oli nopeampi.') : `Pisteet ${res.score}.`));
   const t0 = performance.now(), sc = $('score');
   const anim = now => { const f = Math.min(1, (now - t0) / 1300); sc.textContent = Math.round(res.score * (1 - (1 - f) ** 3)); if (f < 1) requestAnimationFrame(anim); };
@@ -914,6 +955,7 @@ const I = {
   stop: '<svg viewBox="0 0 24 24" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="#35d6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg>',
   zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5M8 10.5h5M10.5 8v5"/></svg>',
+  group: '<svg viewBox="0 0 24 24" fill="#35d6ff"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5zM13.5 19c.2-2-.5-3.6-1.6-4.7.9-.5 2-.8 3.1-.8 3 0 5 1.9 5 5.5z"/></svg>',
   flag: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M5 22V3h2v1h12l-2.5 4.5L19 13H7v9z"/></svg>',
 };
 function openMenu() {
@@ -928,11 +970,13 @@ function openMenu() {
   it.push(`<button class="mi" data-a="mode">${mode === 'd3' ? I.top : I.d3}${mode === 'd3' ? 'Näytä kartta ylhäältä' : 'Näytä 3D-näkymä'}</button>`);
   it.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}</span></button>`);
   if (!nav) it.push(`<button class="mi" data-a="hist">${I.hist}Historia</button>`);
+  if (!nav && !mp) it.push(`<button class="mi" data-a="mpMenu">${I.group}Yhteisajo<span class="v">ajakaa yhdessä</span></button>`);
+  if (nav?.mp) it.unshift(`<button class="mi" data-a="mpStand">${I.group}Yhteisajon tilanne</button>`);
   if (nav) {
     const near = nav.remaining != null && nav.remaining < 400;
     it.push(near ? `<button class="mi okb" data-a="finish">${I.flag}Olen perillä, näytä tulos</button>` : `<button class="mi danger" data-a="stop">${I.stop}Lopeta ajo</button>`);
   }
-  it.push('<div id="ver2">v7 · selattava graafi</div>');
+  it.push('<div id="ver2">v8 · yhteisajo</div>');
   $('sheet').innerHTML = '<div class="grab"></div>' + it.join('');
   $('menu').hidden = false;
 }
@@ -941,6 +985,7 @@ $('menu').onclick = e => { if (e.target.id === 'menu') closeMenu(); };
 $('sheet').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a;
+  if (a.startsWith('mp')) return mpAction(a);
   if (a === 'voice') {
     voiceOn = !voiceOn; localStorage.setItem('ajoar-voice', voiceOn ? '1' : '0');
     if (!voiceOn) { try { speechSynthesis.cancel(); } catch {} } else say('Ääniopastus päällä.');
@@ -974,11 +1019,12 @@ function openHistory() {
   $('hlist').innerHTML = h.length ? h.map((x, i) => {
     const d = new Date(x.date), best = isBest(x);
     return `<div class="hi"><div class="top"><div class="tr${best ? ' best' : ''}"><svg viewBox="0 0 24 24" fill="currentColor">${best ? '<path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Z"/>' : '<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7h-2.5v-2h-9v2H5zm2.5 3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm9 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6ZM7.2 10h9.6l-1-3H8.2z"/>'}</svg></div>
-      <div><strong>${esc(x.name)}</strong><div class="meta">${d.toLocaleDateString('fi-FI')} ${fmtClock(d)} · ${fmtDist(x.dist)} · ⌀ ${kmh(x.avg)} · max ${kmh(x.max)} km/h</div></div>
+      <div><strong>${esc(x.name)}</strong><div class="meta">${d.toLocaleDateString('fi-FI')} ${fmtClock(d)} · ${fmtDist(x.dist)} · ⌀ ${kmh(x.avg)} · max ${kmh(x.max)} km/h</div>${x.group ? (() => { const f = x.group.results.filter(r => r.fin), i = f.findIndex(r => r.id === x.group.me); return `<div class="meta" style="color:var(--cy);font-weight:700">Yhteisajo ${esc(x.group.code)}${i >= 0 ? ` · sija ${i + 1}/${x.group.results.length}` : ''}</div>`; })() : ''}</div>
       <div class="tm"><b class="num">${fmtDur(x.actual)}</b><span>${Number(x.score) || 0} p</span></div></div>
-      <div class="acts">${x.track?.some(p => p.length > 3) ? `<button class="gr" data-g="${i}" aria-label="Nopeusgraafi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg></button>` : ''}<button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Aja ghostia vastaan</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
+      <div class="acts">${x.group ? `<button class="gr" data-mpr="${i}" aria-label="Yhteisajon tulokset">${I.group}</button>` : ''}${x.track?.some(p => p.length > 3) ? `<button class="gr" data-g="${i}" aria-label="Nopeusgraafi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg></button>` : ''}<button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Aja ghostia vastaan</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
   }).join('') : '<div class="empty">Ei vielä ajoja. Aja johonkin ja tallenna tulos, niin voit myöhemmin ajaa saman reitin omaa ghostiasi vastaan.</div>';
-  $('hlist').querySelectorAll('.gr').forEach(b => b.onclick = () => showStats(h[+b.dataset.g]));
+  $('hlist').querySelectorAll('[data-g]').forEach(b => b.onclick = () => showStats(h[+b.dataset.g]));
+  $('hlist').querySelectorAll('[data-mpr]').forEach(b => b.onclick = () => mpHistResults(h[+b.dataset.mpr], false));
   $('hlist').querySelectorAll('.rp').forEach(b => b.onclick = () => { const x = h[+b.dataset.i]; $('history').hidden = true; if (me && dist(me.pos, x.start) > 500) toast('Ghost lähti eri paikasta. Se toimii parhaiten, kun aloitat samasta kohdasta.', 5000); planTo({ name: x.name, sub: x.sub, pos: x.dest }, x); });
   $('hlist').querySelectorAll('.del').forEach(b => b.onclick = () => { if (b.dataset.sure) { h.splice(+b.dataset.del, 1); saveHist(h); openHistory(); } else { b.dataset.sure = 1; b.textContent = 'Poista?'; b.style.width = '84px'; } });
   $('history').hidden = false;
@@ -987,6 +1033,364 @@ $('hClose').onclick = () => $('history').hidden = true;
 $('locate').onclick = () => { follow = true; if (me) map.easeTo({ center: me.pos, zoom: Math.max(map.getZoom(), 15), duration: 600 }); else toast('Sijaintia ei vielä ole.'); };
 
 // ================= Silmukka =================
+// ================= Yhteisajo (multiplayer) =================
+// Taustapalveluna julkinen MQTT-välittäjä WebSocketin yli: ei tiliä, ei omaa palvelinta.
+// Aiheet: ajoar/v1/<KOODI>/room (hostin huone, säilytetty), /m/<id> (jäsen, säilytetty),
+// /p/<id> (sijainti ajon aikana), /r/<id> (tulos, säilytetty).
+const QS = new URLSearchParams(location.search);
+const BROKERS = QS.get('broker') ? [QS.get('broker')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
+const MYID = localStorage.getItem('ajoar-id') || (() => { const v = Math.random().toString(36).slice(2, 10); localStorage.setItem('ajoar-id', v); return v; })();
+const MP_COLORS = ['#ff5a5a', '#ffd21f', '#2bd47d', '#b277ff', '#ff8a1f', '#35d6ff', '#ff6ad5', '#9be15d'];
+const mpColor = id => MP_COLORS[[...String(id)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7) % MP_COLORS.length];
+const mpName = () => (localStorage.getItem('ajoar-name') || '').trim() || 'Kuski ' + MYID.slice(0, 3).toUpperCase();
+const cleanName = s => String(s || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20) || 'Nimetön';
+const num = (v, d = 0) => Number.isFinite(+v) ? +v : d;
+let mp = null; // { client, broker, code, base, room, members, live, results, markers, cdStarted, driving, resId }
+
+function loadMqtt() {
+  if (window.mqtt) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://unpkg.com/mqtt@5.18.0/dist/mqtt.min.js'; s.onload = res; s.onerror = () => rej(new Error('yhteyskirjasto ei latautunut')); document.head.appendChild(s); });
+}
+function connectBroker(url, will) {
+  return new Promise((res, rej) => {
+    const c = mqtt.connect(url, { clientId: 'ajoar_' + MYID + '_' + Math.random().toString(36).slice(2, 6), clean: true, connectTimeout: 6000, reconnectPeriod: 2500, will });
+    const to = setTimeout(() => { c.end(true); rej(new Error('ei yhteyttä')); }, 7000);
+    c.once('connect', () => { clearTimeout(to); res(c); });
+  });
+}
+const newCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+function mpPub(sub, obj, retain = false) { mp?.client?.publish(mp.base + '/' + sub, obj == null ? '' : JSON.stringify(obj), { qos: retain ? 1 : 0, retain }); }
+function mpSelf(extra = {}) {
+  const m = { id: MYID, name: mpName(), ready: !!mp?.ready, pos: me ? [+me.pos[0].toFixed(5), +me.pos[1].toFixed(5)] : null, ts: Date.now(), ...extra };
+  mpPub('m/' + MYID, m, true); mp.members.set(MYID, m);
+}
+function mpState(code, client, broker) {
+  return { client, broker, code, base: 'ajoar/v1/' + code, room: null, members: new Map(), live: new Map(), results: new Map(), markers: new Map(), ready: false, cdStarted: false, driving: false, resId: null };
+}
+function mpWire() {
+  const c = mp.client;
+  c.on('message', (topic, buf) => {
+    if (!mp || !topic.startsWith(mp.base + '/')) return;
+    const sub = topic.slice(mp.base.length + 1), s = buf.toString();
+    let m = null; if (s) { try { m = JSON.parse(s); } catch { return; } if (!m || typeof m !== 'object') return; }
+    if (sub === 'room') mpOnRoom(m);
+    else if (sub.startsWith('m/')) { const id = sub.slice(2); if (m) mp.members.set(id, { ...m, id, name: cleanName(m.name) }); else if (id !== MYID) mp.members.delete(id); mpRender(); }
+    else if (sub.startsWith('p/')) { const id = sub.slice(2); if (m && id !== MYID) mp.live.set(id, { d: num(m.d), pos: Array.isArray(m.pos) ? [num(m.pos[0]), num(m.pos[1])] : null, v: num(m.v), pen: num(m.pen), name: cleanName(m.name), rx: Date.now() }); }
+    else if (sub.startsWith('r/')) { const id = sub.slice(2); if (m) mp.results.set(id, { ...m, id, name: cleanName(m.name), total: num(m.total), actual: num(m.actual), pen: num(m.pen), avg: num(m.avg), max: num(m.max) }); else mp.results.delete(id); mpOnResults(); }
+  });
+  c.on('reconnect', () => { if (mp && !mp.driving) $('mpConn') && ($('mpConn').textContent = 'Yhdistetään uudelleen…'); });
+  c.on('connect', () => { if ($('mpConn')) $('mpConn').textContent = ''; if (mp && !nav?.done) mpSelf(); });
+}
+async function mpCreate() {
+  if (!route || !dest || !me) { toast('Hae ensin kohde, niin ryhmä luodaan siihen.'); return; }
+  closeMenu();
+  $('preview').innerHTML = '<h2>Luodaan yhteisajoa…</h2><p>Yhdistetään palvelimeen.</p>';
+  try { await loadMqtt(); } catch (e) { $('preview').innerHTML = `<h2>Yhteisajo ei onnistunut</h2><p>${esc(e.message)}</p>`; return; }
+  const code = newCode();
+  let client = null, broker = null;
+  for (const b of BROKERS) { try { client = await connectBroker(b, { topic: 'ajoar/v1/' + code + '/m/' + MYID, payload: '', retain: true, qos: 1 }); broker = b; break; } catch {} }
+  if (!client) { $('preview').innerHTML = '<h2>Yhteisajo ei onnistunut</h2><p>Yhteyttä palvelimeen ei saatu. Tarkista nettiyhteys ja yritä uudelleen.</p><div class="prow"><button class="big sec" data-mp="leave">Takaisin</button></div>'; return; }
+  mp = mpState(code, client, broker); mp.host = true;
+  mpWire();
+  client.subscribe(mp.base + '/#', { qos: 1 });
+  mp.room = { v: 1, code, host: MYID, hostName: mpName(), dest: { name: dest.name, sub: dest.sub || '', pos: dest.pos }, start: [+me.pos[0].toFixed(6), +me.pos[1].toFixed(6)], rules: { limit: 0, penalty: 2, others: true }, state: 'lobby', created: Date.now() };
+  mpPub('room', mp.room, true);
+  mp.ready = true; mpSelf();
+  mpRender();
+}
+async function mpJoin(code) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  if (code.length !== 5) { toast('Ryhmäkoodissa on 5 merkkiä.'); return; }
+  if (nav) { toast('Lopeta nykyinen ajo ennen yhteisajoon liittymistä.'); return; }
+  closeMenu();
+  $('top').hidden = true; $('status').hidden = true;
+  $('preview').hidden = false; $('preview').innerHTML = `<h2>Liitytään ryhmään ${esc(code)}…</h2><p>Etsitään ryhmää.</p>`;
+  try { await loadMqtt(); } catch (e) { mpFail(e.message); return; }
+  for (const b of BROKERS) {
+    let client = null;
+    try { client = await connectBroker(b, { topic: 'ajoar/v1/' + code + '/m/' + MYID, payload: '', retain: true, qos: 1 }); } catch { continue; }
+    const room = await new Promise(res => {
+      const t = setTimeout(() => res(null), 3500), topic = 'ajoar/v1/' + code + '/room';
+      client.on('message', (tp, buf) => { if (tp === topic && buf.length) { try { clearTimeout(t); res(JSON.parse(buf.toString())); } catch {} } });
+      client.subscribe(topic, { qos: 1 });
+    });
+    if (!room) { client.end(true); continue; }
+    if (room.state !== 'lobby') { client.end(true); mpFail('Tämän ryhmän ajo on jo alkanut.'); return; }
+    client.removeAllListeners('message');
+    mp = mpState(code, client, b);
+    mpWire();
+    client.subscribe(mp.base + '/#', { qos: 1 });
+    mpOnRoom(room);
+    mpSelf();
+    return;
+  }
+  mpFail(`Ryhmää ${code} ei löytynyt. Tarkista koodi, tai pyydä hostia luomaan ryhmä uudelleen.`);
+}
+function mpFail(msg) {
+  $('preview').hidden = false;
+  $('preview').innerHTML = `<h2>Yhteisajo</h2><p>${esc(msg)}</p><div class="prow"><button class="big sec" data-mp="leave">Takaisin</button></div>`;
+}
+async function mpOnRoom(m) {
+  if (!mp) return;
+  if (!m) { // host sulki ryhmän
+    if (!mp.driving) { toast('Host sulki ryhmän.'); mpLeave(true); }
+    return;
+  }
+  const first = !mp.room;
+  mp.room = { ...m, rules: { limit: num(m.rules?.limit), penalty: num(m.rules?.penalty, 2), others: m.rules?.others !== false }, hostName: cleanName(m.hostName) };
+  mp.host = m.host === MYID;
+  if (first && !mp.host) {
+    dest = { name: cleanName(m.dest?.name).slice(0, 80), sub: String(m.dest?.sub || '').slice(0, 120), pos: [num(m.dest?.pos?.[0]), num(m.dest?.pos?.[1])] };
+    destMarker.setLngLat(dest.pos).addTo(map);
+    try { route = await fetchRoute(m.start, dest.pos); } catch (e) { mpFail('Reittiä ei saatu: ' + e.message); return; }
+    drawRoute(route);
+    const b = new maplibregl.LngLatBounds(); route.coords.forEach(c => b.extend(c));
+    map.fitBounds(b, { padding: { top: 80, bottom: 380, left: 40, right: 40 }, duration: 900, bearing: 0, pitch: 0 });
+  }
+  if (m.state === 'countdown' && !mp.cdStarted) mpCountdown(num(m.goAt));
+  mpRender();
+}
+// ----- Aula -----
+function mpRender() {
+  if (!mp || mp.driving || mp.cdStarted || !mp.room || nav) return;
+  const r = mp.room, rl = r.rules, pv = $('preview');
+  $('top').hidden = true; $('status').hidden = true; pv.hidden = false; pv.classList.add('lobby');
+  const mem = [...mp.members.values()].sort((a, b) => (b.id === r.host) - (a.id === r.host) || String(a.name).localeCompare(b.name));
+  const others = mem.filter(x => x.id !== r.host), allReady = others.every(x => x.ready);
+  const far = x => x.pos && r.start ? dist(x.pos, r.start) : null;
+  const myFar = me ? dist(me.pos, r.start) : null;
+  const rows = mem.map(x => { const f = far(x); return `<div class="mprow"><i style="background:${mpColor(x.id)}"></i><div class="nm">${esc(x.name)}${x.id === MYID ? ' <span class="mee">(sinä)</span>' : ''}${x.id === r.host ? ' <span class="tag">host</span>' : ''}<small>${f == null ? 'sijainti ei tiedossa' : f < 1000 ? Math.round(f) + ' m lähtöpaikasta' : fmtDist(f) + ' lähtöpaikasta'}</small></div><span class="rd${x.id === r.host || x.ready ? ' ok' : ''}">${x.id === r.host ? 'host' : x.ready ? 'valmis' : 'ei valmis'}</span></div>`; }).join('');
+  const limits = [0, 50, 60, 80, 100, 120];
+  const rulesHtml = mp.host
+    ? `<div class="mpsec">Nopeusrajoitus</div><div class="seg" id="mpLim">${limits.map(l => `<button data-mp="lim" data-v="${l}" class="${rl.limit === l ? 'on' : ''}">${l ? l : 'Ei'}</button>`).join('')}</div>
+       ${rl.limit ? `<div class="mpsm">Jokainen sekunti yli ${rl.limit + 3} km/h lisää aikaan ${rl.penalty} s rangaistusta.</div>` : ''}
+       <button class="mi" data-mp="others" style="min-height:46px">Näytä muut kartalla<span class="sw${rl.others ? ' on' : ''}"></span></button>`
+    : `<div class="mpsec">Säännöt</div><div class="mpsm">${rl.limit ? `Nopeusrajoitus ${rl.limit} km/h: jokainen sekunti yli ${rl.limit + 3} km/h lisää aikaan ${rl.penalty} s.` : 'Ei nopeusrajoitusta.'} ${rl.others ? 'Muut näkyvät kartalla.' : 'Muut eivät näy kartalla.'}</div>`;
+  const main = mp.host
+    ? `<button class="big prim" data-mp="start" style="flex:2"${allReady ? '' : ' disabled'}>${allReady ? (others.length ? 'Aloita' : 'Aloita yksin') : `Odotetaan (${others.filter(x => x.ready).length}/${others.length} valmiina)`}</button>`
+    : `<button class="big ${mp.ready ? 'sec' : 'prim'}" data-mp="ready" style="flex:2">${mp.ready ? 'En olekaan valmis' : 'Olen valmis'}</button>`;
+  pv.innerHTML = `<div class="mphead"><h2>Yhteisajo</h2><span class="code">${esc(mp.code)}</span><button class="chip" data-mp="share" style="min-height:38px;padding:0 12px">Jaa kutsu</button></div>
+    <p>Kohde: <b style="color:#fff">${esc(r.dest?.name)}</b>${route ? ` · ${fmtDist(route.total)} · ${fmtMin(route.duration)}` : ''}</p>
+    <div class="mpsm" id="mpConn"></div>
+    ${!mp.host && myFar != null && myFar > 300 ? `<div class="mpwarn">Olet ${fmtDist(myFar)} päässä lähtöpaikasta. Mene alle 300 metrin päähän, jotta voit ilmoittautua valmiiksi.</div>` : ''}
+    ${rulesHtml}
+    <div class="mpsec">Kuljettajat (${mem.length})</div><div class="mplist">${rows}</div>
+    <div class="prow"><button class="big sec" data-mp="leave" style="flex:1">Poistu</button>${main}</div>`;
+  mpMarkers(true);
+}
+$('preview').addEventListener('click', async e => {
+  const b = e.target.closest('[data-mp]'); if (!b) return;
+  const a = b.dataset.mp;
+  if (a === 'create') return mpCreate();
+  if (a === 'leave') return mpLeave(false);
+  if (!mp) return;
+  if (a === 'lim' && mp.host) { mp.room.rules.limit = +b.dataset.v; mpPub('room', mp.room, true); }
+  else if (a === 'others' && mp.host) { mp.room.rules.others = !mp.room.rules.others; mpPub('room', mp.room, true); }
+  else if (a === 'share') {
+    const url = location.origin + location.pathname + '?ryhma=' + mp.code, text = `Liity yhteisajooni Ajo AR:ssä, koodi ${mp.code}`;
+    try { if (navigator.share) await navigator.share({ title: 'Ajo AR yhteisajo', text, url }); else { await navigator.clipboard.writeText(url); toast('Kutsulinkki kopioitu leikepöydälle.'); } } catch {}
+  } else if (a === 'ready') {
+    if (!mp.ready) {
+      const f = me ? dist(me.pos, mp.room.start) : Infinity;
+      if (f > 300) { toast(me ? `Olet ${fmtDist(f)} päässä lähtöpaikasta. Mene alle 300 metrin päähän.` : 'Sijaintia ei vielä ole.', 5000); return; }
+      if (!route) { toast('Reittiä lasketaan vielä…'); return; }
+      await mpUnlock();
+    }
+    mp.ready = !mp.ready; mpSelf();
+  } else if (a === 'start' && mp.host) {
+    await mpUnlock();
+    mp.room.state = 'countdown'; mp.room.goAt = Date.now() + 6000;
+    mpPub('room', mp.room, true);
+  }
+  mpRender();
+});
+// Luvat käyttäjän napautuksesta (iOS vaatii): kompassi, puhe ja näytön hereillä pito
+async function mpUnlock() {
+  await askMotion();
+  try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {}
+  try { if (!wakeLock) wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+}
+function mpLeave(silent) {
+  if (mp) {
+    if (mp.driving && nav && !nav.done) mpPub('r/' + MYID, { id: MYID, name: mpName(), dnf: true, at: Date.now() }, true);
+    if (!mp.driving) mpPub('m/' + MYID, null, true);
+    if (mp.host && !mp.driving) mpPub('room', null, true);
+    const c = mp.client; setTimeout(() => { try { c.end(); } catch {} }, 600);
+    mpMarkers(false);
+    mp = null;
+  }
+  $('preview').classList.remove('lobby');
+  $('mpChip').hidden = true; $('cd').hidden = true; $('spd').classList.remove('over');
+  if (!nav) { cancelPreview(); $('top').hidden = false; }
+}
+// ----- Lähtölaskenta -----
+function mpCountdown(goAt) {
+  mp.cdStarted = true;
+  let rem = goAt - Date.now();
+  const startAt = rem > 10000 || rem < -4000 ? Date.now() + 5000 : goAt; // kellot eri aikaan: laske vastaanotosta
+  const cd = $('cd'); cd.hidden = false; let lastN = null;
+  $('preview').hidden = true;
+  const tick = () => {
+    if (!mp) { cd.hidden = true; return; }
+    rem = startAt - Date.now();
+    const n = Math.ceil(rem / 1000);
+    if (n !== lastN) {
+      lastN = n;
+      if (n > 0) { cd.innerHTML = `<div class="cdn" key="${n}">${n}</div><div class="cdt">Valmiina…</div>`; if (n <= 5) say(String(n)); }
+      else { cd.innerHTML = '<div class="cdn go">AJA!</div>'; say('Aja!'); }
+    }
+    if (rem > -700) requestAnimationFrame(tick); else { cd.hidden = true; }
+    if (rem <= 0 && !mp.driving) mpGo();
+  };
+  tick();
+}
+async function mpGo() {
+  mp.driving = true;
+  $('preview').classList.remove('lobby');
+  if (mp.host) { mp.room.state = 'driving'; mpPub('room', mp.room, true); }
+  await startNav();
+  if (!nav) return;
+  nav.mp = true; nav.mpPen = 0; nav.mpLastT = performance.now(); nav.mpWarn = 0;
+  mpMarkers(true);
+}
+// ----- Ajon aikana -----
+function mpMarkers(on) {
+  if (!mp) return;
+  const show = on && mp.room?.rules.others !== false;
+  const ids = new Set();
+  if (show) {
+    const src = mp.driving ? [...mp.live.entries()].map(([id, l]) => ({ id, name: l.name, pos: l.pos })) : [...mp.members.values()].filter(x => x.id !== MYID).map(x => ({ id: x.id, name: x.name, pos: x.pos }));
+    src.forEach(x => {
+      if (!x.pos || mp.results.get(x.id)) return; ids.add(x.id);
+      let mk = mp.markers.get(x.id);
+      if (!mk) { const el = document.createElement('div'); el.className = 'mpM'; el.innerHTML = `<i style="background:${mpColor(x.id)}"></i><span>${esc(x.name)}</span>`; mk = new maplibregl.Marker({ element: el, anchor: 'left', offset: [-11, 0] }); mp.markers.set(x.id, mk); mk.setLngLat(x.pos).addTo(map); }
+      mk.setLngLat(x.pos);
+    });
+  }
+  for (const [id, mk] of mp.markers) if (!ids.has(id)) { mk.remove(); mp.markers.delete(id); }
+}
+function mpStandings() {
+  const ids = new Set([MYID, ...mp.members.keys(), ...mp.live.keys(), ...mp.results.keys()]);
+  const rows = [...ids].map(id => {
+    const r = mp.results.get(id), l = mp.live.get(id), m = mp.members.get(id);
+    const isMe = id === MYID;
+    const d = isMe ? (nav ? (nav.pd ?? nav.progress) : route?.total || 0) : l?.d || 0;
+    return { id, name: r?.name || l?.name || m?.name || (isMe ? mpName() : 'Kuski'), me: isMe, fin: r && !r.dnf ? r : null, dnf: !!r?.dnf, d, pen: isMe ? (nav?.mpPen || 0) : (r?.pen ?? l?.pen ?? 0), stale: !isMe && !r && (!l || Date.now() - l.rx > 20000) };
+  }).filter(x => x.me || x.fin || x.dnf || mp.live.has(x.id) || mp.members.has(x.id));
+  rows.sort((a, b) => (!!b.fin - !!a.fin) || (a.fin && b.fin ? a.fin.total - b.fin.total : 0) || (a.dnf - b.dnf) || b.d - a.d);
+  return rows;
+}
+function mpTick() {
+  if (mp && !mp.driving && !nav) { if (Date.now() - (mp.lastSelf || 0) > 5000) { mp.lastSelf = Date.now(); mpSelf(); mpRender(); } return; }
+  if (!mp || !nav?.mp) return;
+  const now = performance.now(), dt = Math.min(3, (now - nav.mpLastT) / 1000); nav.mpLastT = now;
+  const rl = mp.room.rules, over = !nav.done && rl.limit && me && kmh(me.speed) > rl.limit + 3;
+  if (over) { nav.mpPen += rl.penalty * dt; if (Date.now() - nav.mpWarn > 20000) { nav.mpWarn = Date.now(); say('Ylinopeus. Rangaistus kasvaa.'); } }
+  $('spd').classList.toggle('over', !!over);
+  if (!nav.done && me) mpPub('p/' + MYID, { d: Math.round(nav.pd ?? nav.progress), pos: [+me.pos[0].toFixed(6), +me.pos[1].toFixed(6)], v: +me.speed.toFixed(1), t: Math.round((Date.now() - nav.start) / 1000), pen: Math.round(nav.mpPen), name: mpName() });
+  mpMarkers(true);
+  if (nav.done) { $('mpChip').hidden = true; return; }
+  const st = mpStandings(), i = st.findIndex(x => x.me), chip = $('mpChip');
+  if (st.length < 2) { chip.hidden = false; chip.textContent = 'Yhteisajo · yksin' + (nav.mpPen >= 1 ? ` · +${Math.round(nav.mpPen)} s` : ''); return; }
+  const meRow = st[i]; let txt = `Sija ${i + 1}/${st.length}`;
+  if (i > 0) { const a = st[i - 1]; txt += a.fin ? ` · ${a.name} maalissa` : ` · ${a.name} ${fmtDist(Math.max(0, a.d - meRow.d))} edellä`; }
+  else { const b = st[1]; if (b && !b.dnf) txt += ` · ${fmtDist(Math.max(0, meRow.d - b.d))} kakkoseen`; }
+  if (nav.mpPen >= 1) txt += ` · +${Math.round(nav.mpPen)} s`;
+  chip.hidden = false; chip.textContent = txt;
+}
+setInterval(mpTick, 1000);
+// ----- Maali ja tulokset -----
+function mpFinished(res) {
+  const pen = Math.round(nav.mpPen || 0);
+  const r = { id: MYID, name: mpName(), actual: Math.round(res.actual), pen, total: Math.round(res.actual) + pen, avg: +res.avg.toFixed(2), max: +res.max.toFixed(2), dist: Math.round(res.dist), at: Date.now() };
+  mp.results.set(MYID, r);
+  mpPub('r/' + MYID, r, true);
+  mp.resId = res.id;
+  res.group = mpGroupRecord();
+  saveHist([res, ...loadHist().filter(x => x.id !== res.id)].slice(0, 100));
+  const sb = $('saveB'); if (sb) { sb.textContent = 'Tallennettu historiaan'; sb.disabled = true; }
+  mpOnResults();
+  $('mpChip').hidden = true; $('spd').classList.remove('over');
+}
+function mpGroupRecord() {
+  const st = mpStandings();
+  return { code: mp.code, broker: mp.broker, me: MYID, rules: mp.room.rules, results: st.map(x => ({ id: x.id, name: x.name, fin: x.fin ? { total: x.fin.total, actual: x.fin.actual, pen: x.fin.pen, avg: x.fin.avg, max: x.fin.max } : null, dnf: x.dnf, d: Math.round(x.d) })) };
+}
+function mpRankHtml(results, myId, total) {
+  const fins = results.filter(x => x.fin), best = fins.length ? fins[0].fin.total : 0;
+  return `<div class="mprank">${results.map((x, i) => `<div class="rrow${x.id === myId ? ' mine' : ''}"><b class="pos">${x.fin ? fins.indexOf(x) + 1 : '–'}</b><i style="background:${mpColor(x.id)}"></i>
+    <div class="nm">${esc(x.name)}${x.id === myId ? ' <span class="mee">(sinä)</span>' : ''}<small>${x.fin ? `⌀ ${kmh(x.fin.avg)} · max ${kmh(x.fin.max)} km/h${x.fin.pen ? ` · rangaistus +${fmtDur(x.fin.pen)}` : ''}` : x.dnf ? 'keskeytti' : total ? `ajaa vielä · ${fmtDist(Math.max(0, total - x.d))} jäljellä` : 'ei maalissa'}</small></div>
+    <div class="tm">${x.fin ? `<b class="num">${fmtDur(x.fin.total)}</b>${x.fin.total > best ? `<small>+${fmtDur(x.fin.total - best)}</small>` : '<small class="win">voittaja</small>'}` : ''}</div></div>`).join('')}</div>`;
+}
+function mpOnResults() {
+  if (!mp) return;
+  const box = $('mpRes');
+  if (box && nav?.done) {
+    const g = mpGroupRecord(), mine = g.results.filter(x => x.fin).findIndex(x => x.id === MYID);
+    box.innerHTML = `<div class="mpsec" style="text-align:left">YHTEISAJO ${esc(mp.code)}${mine >= 0 ? ` · SIJA ${mine + 1}/${g.results.length}` : ''}</div>${mpRankHtml(g.results, MYID, route?.total)}`;
+    if (mp.resId) { const h = loadHist(), x = h.find(y => y.id === mp.resId); if (x) { x.group = g; saveHist(h); } }
+    if (!mp.saidRank && mine >= 0) { mp.saidRank = true; setTimeout(() => say(`Sijoituksesi ${mine + 1}.`), 2500); }
+  }
+  if (!$('menu').hidden && $('mpStand')) mpShowStand();
+  mpMarkers(!!mp.driving);
+}
+// Tilanne-näkymä valikossa
+function mpShowStand() {
+  const st = mpStandings().map(x => ({ id: x.id, name: x.name, fin: x.fin, dnf: x.dnf, d: x.d }));
+  const pen = Math.round(nav?.mpPen || 0), rl = mp.room.rules;
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Yhteisajo ${esc(mp.code)}<button data-a="back">Takaisin</button></div>
+    <div class="info">${rl.limit ? `Nopeusrajoitus ${rl.limit} km/h · rangaistuksesi +${pen} s` : 'Ei nopeusrajoitusta'}</div><div id="mpStand">${mpRankHtml(st, MYID, route?.total)}</div>`;
+  $('menu').hidden = false;
+}
+// Historian yhteisajon tulokset (voi päivittää palvelimelta)
+async function mpHistResults(rec, refresh) {
+  const g = rec.group;
+  const draw = note => {
+    const mine = g.results.filter(x => x.fin).findIndex(x => x.id === g.me);
+    $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Yhteisajo ${esc(g.code)}<button data-a="close">Sulje</button></div>
+      <div class="info">${esc(rec.name)} · ${new Date(rec.date).toLocaleDateString('fi-FI')}${mine >= 0 ? ` · sijasi ${mine + 1}/${g.results.length}` : ''}${g.rules?.limit ? ` · raja ${g.rules.limit} km/h` : ''}</div>
+      ${mpRankHtml(g.results, g.me, 0)}<button class="mi" data-a="mpRefresh" style="justify-content:center">Hae uusimmat tulokset</button><div class="info" style="text-align:center">${note || ''}</div>`;
+    $('sheet').querySelector('[data-a=mpRefresh]').onclick = e => { e.stopPropagation(); mpHistResults(rec, true); };
+  };
+  $('menu').hidden = false; draw(refresh ? 'Haetaan…' : '');
+  if (!refresh) return;
+  try {
+    await loadMqtt();
+    const c = await connectBroker(g.broker || BROKERS[0]);
+    const got = new Map(), base = 'ajoar/v1/' + g.code + '/r/';
+    c.on('message', (t, buf) => { if (t.startsWith(base) && buf.length) try { const m = JSON.parse(buf.toString()); got.set(t.slice(base.length), m); } catch {} });
+    c.subscribe(base + '+', { qos: 1 });
+    await new Promise(r => setTimeout(r, 2500)); c.end(true);
+    got.forEach((m, id) => {
+      let x = g.results.find(y => y.id === id); if (!x) { x = { id, name: cleanName(m.name), d: 0 }; g.results.push(x); }
+      if (m.dnf) { x.dnf = true; x.fin = null; } else x.fin = { total: num(m.total), actual: num(m.actual), pen: num(m.pen), avg: num(m.avg), max: num(m.max) };
+    });
+    g.results.sort((a, b) => (!!b.fin - !!a.fin) || (a.fin && b.fin ? a.fin.total - b.fin.total : 0) || (a.dnf - b.dnf) || b.d - a.d);
+    const h = loadHist(), hx = h.find(y => y.id === rec.id); if (hx) { hx.group = g; saveHist(h); }
+    draw(got.size ? 'Tulokset päivitetty.' : 'Palvelimelta ei löytynyt uusia tuloksia.');
+  } catch { draw('Yhteyttä ei saatu. Yritä myöhemmin uudelleen.'); }
+}
+function mpMenuSheet() {
+  const q = $('mpCodeIn')?.value || QS.get('ryhma') || '';
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Yhteisajo<button data-a="close">Sulje</button></div>
+    <label class="fl">Nimesi muille kuljettajille<input id="mpNameIn" maxlength="20" placeholder="${esc(mpName())}" value="${esc(localStorage.getItem('ajoar-name') || '')}" autocomplete="nickname"></label>
+    <div class="mpsec">Liity ryhmään</div>
+    <div class="jrow"><input id="mpCodeIn" maxlength="5" placeholder="KOODI" value="${esc(q.toUpperCase().slice(0, 5))}" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="big prim" data-a="mpJoin">Liity</button></div>
+    <div class="mpsec">Luo ryhmä</div>
+    <button class="mi okb" data-a="mpCreate">Luo uusi yhteisajo</button>
+    <div class="info">Ryhmä luodaan siihen kohteeseen, jonka olet hakenut, ja lähtöpaikaksi tulee nykyinen sijaintisi. Jos kohdetta ei ole valittu, hae se ensin.</div>`;
+  $('mpNameIn').oninput = e => localStorage.setItem('ajoar-name', cleanName(e.target.value) === 'Nimetön' ? '' : cleanName(e.target.value));
+  $('menu').hidden = false;
+}
+function mpAction(a) {
+  if (a === 'mpMenu') mpMenuSheet();
+  else if (a === 'mpJoin') mpJoin($('mpCodeIn').value);
+  else if (a === 'mpCreate') { if (route && dest && !nav) mpCreate(); else { closeMenu(); toast('Hae ensin kohde. Paina sitten esikatselussa "Yhteisajo".', 5000); $('q').focus(); } }
+  else if (a === 'mpStand') mpShowStand();
+}
+// Kutsulinkki ?ryhma=KOODI avaa liittymisen
+if (QS.get('ryhma')) setTimeout(mpMenuSheet, 600);
+
 setInterval(() => { if (nav && !nav.done) { updateGhost(); } }, 400);
 }
 </script>
