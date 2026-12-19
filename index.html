@@ -14,12 +14,10 @@
 <title>Kartta Ukko</title>
 <meta name="description" content="Ajonavigointi satelliittikartalla: 3D AR-nuolet mutkissa, highscore perillä ja ghost-uudelleenajo.">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0b1016;--ink:#f2f5f7;--mut:#9aa7b2;--cy:#35d6ff;--ye:#ffd21f;--gr:#2bd47d;--re:#ff4d5e;--pu:#b277ff;--panel:rgba(14,20,28,.82);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;overflow:hidden;overscroll-behavior:none}
 button,input{font:inherit;color:inherit;border:0}
 button{cursor:pointer;-webkit-user-select:none;user-select:none;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
@@ -38,9 +36,9 @@ body.driving #fuelB{display:none}
 /* Haku */
 #top{position:absolute;z-index:5;top:calc(12px + var(--sat));left:12px;right:12px;display:grid;gap:8px;max-width:560px}
 .bar{display:flex;gap:8px;align-items:center}
-.logo{font:800 30px/1 "Barlow Condensed",sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.logo{font:600 30px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.6)}
 .logo b{color:var(--cy)}
-.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:500}
 .chip svg{width:20px;height:20px}
 #search{flex:1;display:flex;align-items:center;gap:10px;padding:0 14px;min-height:52px;border-radius:16px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #search svg{width:20px;height:20px;flex:none;opacity:.7}
@@ -61,16 +59,16 @@ body.driving #fuelB{display:none}
 
 /* Reitin esikatselu */
 #preview{position:absolute;z-index:6;left:12px;right:12px;bottom:calc(12px + var(--sab));max-width:560px;padding:16px;border-radius:22px;background:#111922;border:1px solid #223040;box-shadow:0 10px 30px rgba(0,0,0,.5);display:grid;gap:12px}
-#preview h2{margin:0;font:800 26px/1.05 "Barlow Condensed",sans-serif}
+#preview h2{margin:0;font:600 26px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}
 #preview p{margin:0;color:var(--mut)}
 .pstats{display:flex;gap:18px}
-.pstats b{display:block;font:800 26px/1 "Barlow Condensed",sans-serif}
-.pstats small{color:var(--mut);font-weight:700;font-size:13px}
+.pstats b{display:block;font:600 26px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+.pstats small{color:var(--mut);font-weight:500;font-size:13px}
 .prow{display:flex;gap:8px}
-.big{min-height:54px;border-radius:16px;font-weight:800;font-size:17px;width:100%}
+.big{min-height:54px;border-radius:16px;font-weight:600;font-size:17px;width:100%}
 .prim{background:var(--cy);color:#04202b}
 .sec{background:rgba(255,255,255,.1)}
-.ghostTag{display:inline-flex;gap:6px;align-items:center;background:#3b2266;color:#e7d6ff;padding:4px 10px;border-radius:12px;font-weight:700;font-size:14px;justify-self:start}
+.ghostTag{display:inline-flex;gap:6px;align-items:center;background:#3b2266;color:#e7d6ff;padding:4px 10px;border-radius:12px;font-weight:500;font-size:14px;justify-self:start}
 
 /* Ajo */
 #banner,.tile,#ghostChip{background:rgba(70,74,80,.55)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
@@ -78,86 +76,86 @@ body.driving #fuelB{display:none}
 #bMain{display:flex;align-items:center;gap:10px;height:82px;padding:0 12px;background:transparent}
 .bcol{flex:1;min-width:0;display:grid;gap:1px}
 #bIcon{flex:none;width:50px;height:50px}
-#bDist{font:800 34px/1 "Barlow Condensed",sans-serif}
-#bText{font-weight:700;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bThen{display:flex;align-items:center;gap:5px;font-weight:700;font-size:12.5px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bDist{font:600 34px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+#bText{font-weight:500;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bThen{display:flex;align-items:center;gap:5px;font-weight:500;font-size:12.5px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bThen[hidden]{display:none}
 #bThen svg{width:14px;height:14px;flex:none}
 #ghostChip,#mpChip{display:none!important}
-#ghostChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:800;font-size:15px;color:#fff;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#ghostChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:600;font-size:15px;color:#fff;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #banner.then ~ #ghostChip{top:calc(160px + var(--sat))}
 #hud{position:absolute;z-index:5;left:10px;right:10px;bottom:calc(10px + var(--sab));display:flex;gap:8px;max-width:560px}
 .tile{background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;min-height:64px;display:flex;align-items:center;justify-content:center}
 #spd{position:absolute;z-index:5;left:10px;top:calc(10px + var(--sat));width:78px;height:82px;flex-direction:column;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-#spd b{font:800 34px/1 "Barlow Condensed",sans-serif}
-#spd small{font-size:12px;color:rgba(255,255,255,.85);font-weight:700}
+#spd b{font:600 34px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+#spd small{font-size:12px;color:rgba(255,255,255,.85);font-weight:500}
 #eta{position:relative;flex:1;justify-content:flex-start;padding:0 14px;flex-direction:column;align-items:flex-start;line-height:1.15}
-#eta b{font:800 26px/1 "Barlow Condensed",sans-serif;color:#fff}
+#eta b{font:600 26px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;color:#fff}
 #eta small{color:rgba(255,255,255,.85);font-size:14px;font-weight:600}
 .ib{flex:none;width:56px}
 .ib svg{width:24px;height:24px}
 #menuB{flex:none;width:48px}
 #menuB svg{width:26px;height:26px}
-#etaS{position:absolute;right:10px;top:50%;transform:translateY(-50%);max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-weight:800;font-size:13px;line-height:1.25;color:#fff}
+#etaS{position:absolute;right:10px;top:50%;transform:translateY(-50%);max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-weight:600;font-size:13px;line-height:1.25;color:#fff}
 #etaS small{display:block;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,.75);font-size:12px;font-weight:600}
 #eta .er{display:flex;align-items:baseline;gap:8px}
-#dlt{font:800 18px/1 "Barlow Condensed",sans-serif;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12)}
+#dlt{font:600 18px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12)}
 #dlt{color:#fff}
 /* Yhteisajo */
-#mpChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+#mpChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:600;font-size:15px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 #banner.then ~ #mpChip{top:calc(160px + var(--sat))}
 #spd{transition:background .6s}
-#spdL{position:absolute;right:-6px;top:-6px;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #d81f30;color:#111;font:800 12px/22px Barlow,sans-serif;font-style:normal;text-align:center}
+#spdL{position:absolute;right:-6px;top:-6px;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #d81f30;color:#111;font:600 12px/22px -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-style:normal;text-align:center}
 #spdL[hidden]{display:none}
 #spd.over{box-shadow:inset 0 0 0 3px #ff4d5e}
 #cd{position:absolute;inset:0;z-index:25;display:grid;place-content:center;text-align:center;background:rgba(0,0,0,.45);pointer-events:none}
 #cd[hidden]{display:none}
-.cdn{font:800 180px/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6);animation:cdp .9s ease-out}
+.cdn{font:600 180px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6);animation:cdp .9s ease-out}
 .cdn.go{color:#2bd47d;font-size:140px}
-.cdt{font-weight:800;font-size:20px;color:#fff;letter-spacing:.1em}
+.cdt{font-weight:600;font-size:20px;color:#fff;letter-spacing:.1em}
 @keyframes cdp{from{transform:scale(1.6);opacity:0}30%{opacity:1}to{transform:scale(1)}}
 #preview.lobby{max-height:calc(78vh - var(--sat));overflow-y:auto;display:grid;gap:8px}
 .mphead{display:flex;align-items:center;gap:10px}
-.mphead .code{font:800 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.15em;color:var(--cy);background:rgba(53,214,255,.12);padding:4px 10px;border-radius:10px}
+.mphead .code{font:600 26px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;letter-spacing:.15em;color:var(--cy);background:rgba(53,214,255,.12);padding:4px 10px;border-radius:10px}
 .mphead .chip{margin-left:auto;white-space:nowrap}
-.mpsec{color:var(--mut);font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
+.mpsec{color:var(--mut);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
 .mpsm{color:var(--mut);font-size:14px}
-.mpwarn{background:rgba(255,157,59,.15);color:#ffc58a;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
+.mpwarn{background:rgba(255,157,59,.15);color:#ffc58a;border-radius:12px;padding:8px 12px;font-weight:500;font-size:14px}
 .mplist,.mprank{display:grid;gap:6px}
 .mprow,.rrow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 12px}
 .mprow i,.rrow i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff}
-.mprow .nm,.rrow .nm{flex:1;min-width:0;font-weight:700}
+.mprow .nm,.rrow .nm{flex:1;min-width:0;font-weight:500}
 .mprow small,.rrow small{display:block;color:var(--mut);font-weight:600;font-size:12px}
 .mee{color:var(--mut);font-weight:600;font-size:12px}
-.tag{font-size:11px;background:var(--cy);color:#04202b;border-radius:6px;padding:1px 6px;font-weight:800;vertical-align:middle}
-.rd{font-weight:800;font-size:13px;color:var(--mut)}.rd.ok{color:#2bd47d}
+.tag{font-size:11px;background:var(--cy);color:#04202b;border-radius:6px;padding:1px 6px;font-weight:600;vertical-align:middle}
+.rd{font-weight:600;font-size:13px;color:var(--mut)}.rd.ok{color:#2bd47d}
 .rrow.mine{background:rgba(53,214,255,.14)}
-.rrow .pos{flex:none;width:22px;font:800 22px/1 "Barlow Condensed",sans-serif;text-align:center}
-.rrow .tm{text-align:right}.rrow .tm b{font:800 20px/1 "Barlow Condensed",sans-serif;display:block}
+.rrow .pos{flex:none;width:22px;font:600 22px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;text-align:center}
+.rrow .tm{text-align:right}.rrow .tm b{font:600 20px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;display:block}
 .rrow .tm small.win{color:#ffd21f}
 .mpM{display:flex;align-items:center;gap:6px;pointer-events:none}
 .mpM i{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .mpM.lbl i{display:none}.mpM.lbl{transform-origin:left}
-.mpM span{background:rgba(70,74,80,.75);color:#fff;font-weight:800;font-size:13px;padding:3px 8px;border-radius:10px;white-space:nowrap}
-.fl{display:grid;gap:6px;color:var(--mut);font-weight:700;font-size:13px}
-.fl input,.jrow input{min-height:50px;border-radius:14px;background:rgba(255,255,255,.08);padding:0 14px;font-size:17px;color:#fff;font-weight:700}
+.mpM span{background:rgba(70,74,80,.75);color:#fff;font-weight:600;font-size:13px;padding:3px 8px;border-radius:10px;white-space:nowrap}
+.fl{display:grid;gap:6px;color:var(--mut);font-weight:500;font-size:13px}
+.fl input,.jrow input{min-height:50px;border-radius:14px;background:rgba(255,255,255,.08);padding:0 14px;font-size:17px;color:#fff;font-weight:500}
 .jrow{display:flex;gap:8px}.jrow input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.2em}.jrow .big{width:auto;padding:0 22px;min-height:50px}
 #result .mpsec{margin-top:6px}
-#camChip{position:absolute;z-index:5;right:10px;top:calc(100px + var(--sat));display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:20px;background:rgba(70,74,80,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:800;font-size:15px;box-shadow:0 0 0 2px #ff4d5e,0 4px 14px rgba(0,0,0,.4)}
+#camChip{position:absolute;z-index:5;right:10px;top:calc(100px + var(--sat));display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:20px;background:rgba(70,74,80,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:600;font-size:15px;box-shadow:0 0 0 2px #ff4d5e,0 4px 14px rgba(0,0,0,.4)}
 #camChip svg{width:20px;height:20px}
 .camM{display:flex;align-items:center;gap:2px;background:#d81f30;border:2px solid #fff;border-radius:10px;padding:3px 6px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .camM svg{width:16px;height:16px}.camM b{color:#fff;font-size:12px}
-#recB{position:absolute;z-index:5;right:12px;bottom:calc(86px + var(--sab));display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:23px;background:rgba(70,74,80,.75);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#recB{position:absolute;z-index:5;right:12px;bottom:calc(86px + var(--sab));display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:23px;background:rgba(70,74,80,.75);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #recB svg{width:20px;height:20px}
 body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status,body.zooming #locate{visibility:hidden}
 #zoomSl{position:absolute;z-index:31;left:12px;right:12px;bottom:calc(16px + var(--sab));max-width:560px;margin:0 auto;padding:14px 16px;border-radius:22px;background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;display:grid;gap:8px}
 #zoomSl[hidden]{display:none}
-#zoomSl .zt{display:flex;justify-content:space-between;font-weight:800}
-#zoomSl .zr{display:flex;align-items:center;gap:12px;font:800 26px/1 Barlow,sans-serif}
+#zoomSl .zt{display:flex;justify-content:space-between;font-weight:600}
+#zoomSl .zr{display:flex;align-items:center;gap:12px;font:600 26px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}
 #zoomSl input{flex:1;accent-color:#35d6ff;height:44px}
 #zoomSl .zh{font-size:12px;color:rgba(255,255,255,.75);text-align:center}
 .mi.vm input{width:100%;accent-color:#2bd47d}
-.vlab{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);font-weight:700}
+.vlab{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);font-weight:500}
 #emo{position:relative;flex:none;display:flex}
 #emo[hidden]{display:none}
 #emoB{width:56px;height:64px;border-radius:18px;background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -168,7 +166,7 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
 #emoRow button:active{transform:scale(.9)}
 @keyframes emoIn{from{transform:translateX(-12px);opacity:0}}
 #emoFeed{position:absolute;z-index:6;left:10px;bottom:calc(150px + var(--sab));display:flex;flex-direction:column-reverse;gap:6px;pointer-events:none}
-.emoI{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:22px;background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:800;font-size:15px;animation:emoPop 3.6s ease-out forwards}
+.emoI{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:22px;background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:600;font-size:15px;animation:emoPop 3.6s ease-out forwards}
 .emoI b{font-size:30px;line-height:1}
 .emoI i{width:10px;height:10px;border-radius:50%;flex:none}
 @keyframes emoPop{0%{transform:scale(.4);opacity:0}8%{transform:scale(1.15);opacity:1}14%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
@@ -185,36 +183,36 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes bob{to{transform:translateY(-.7px)}}
 .pbig{background:radial-gradient(circle at 50% 70%,rgba(53,214,255,.12),transparent 70%);border-radius:16px;padding:4px 30px 8px}
-.pcap{text-align:center;font-weight:800}.pcap span{color:var(--mut);font-weight:600;font-size:13px}
+.pcap{text-align:center;font-weight:600}.pcap span{color:var(--mut);font-weight:600;font-size:13px}
 .pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .pcar{background:rgba(255,255,255,.06);border-radius:14px;padding:6px 8px 8px;display:grid;gap:2px;text-align:left;border:2px solid transparent}
 .pcar.on{border-color:var(--cy);background:rgba(53,214,255,.1)}
-.pcar span{font-weight:700;font-size:13px;line-height:1.2}.pcar small{display:block;color:var(--mut);font-weight:600;font-size:11px}
+.pcar span{font-weight:500;font-size:13px;line-height:1.2}.pcar small{display:block;color:var(--mut);font-weight:600;font-size:11px}
 .pcol{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
 .pcol button{aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.25)}
 .pcol button.on{border:3px solid #fff;box-shadow:0 0 0 3px var(--cy)}
-#pgHint{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;border-radius:14px;background:rgba(53,214,255,.18);border:1px solid rgba(53,214,255,.5);font-weight:700;font-size:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#pgHint{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;border-radius:14px;background:rgba(53,214,255,.18);border:1px solid rgba(53,214,255,.5);font-weight:500;font-size:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #pgHint[hidden]{display:none}
 #pgHint span{flex:1}#pgHint button{width:32px;height:32px;border-radius:16px;background:rgba(255,255,255,.12)}
 #dial{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #dial[hidden]{display:none}
 .dl{display:flex;align-items:center;justify-content:center;gap:5px;height:40px;min-height:0;padding:0 6px;border-radius:12px;background:rgba(70,74,80,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .dl b{font-size:16px;line-height:1;flex:none}
-.dl span{font-size:12px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl span{font-size:12px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dl.dlE{background:rgba(70,74,80,.35);border:1px dashed rgba(255,255,255,.3)}
 .dl.dlE b{color:var(--cy);font-size:20px}
 .later{background:#1f6f4a;color:#fff;display:grid;align-content:center;line-height:1.1}
 .later small{font-size:12px;font-weight:600;opacity:.8}
 .prow.small{justify-content:space-between}
-.smallb{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:19px;background:rgba(255,255,255,.08);font-weight:700;font-size:14px;color:#fff}
+.smallb{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:19px;background:rgba(255,255,255,.08);font-weight:500;font-size:14px;color:#fff}
 .smallb svg{width:18px;height:18px}
 #warm{position:absolute;z-index:6;left:10px;right:10px;bottom:calc(86px + var(--sab));max-width:560px;margin:0 auto;display:grid;gap:6px;justify-items:center}
 #warm[hidden]{display:none}
-#warm .wl{background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:5px 12px;border-radius:12px;font-weight:700;font-size:13px}
-#goNow{width:100%;min-height:58px;border-radius:18px;background:#2bd47d;color:#04220f;font-weight:800;font-size:19px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#warm .wl{background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:5px 12px;border-radius:12px;font-weight:500;font-size:13px}
+#goNow{width:100%;min-height:58px;border-radius:18px;background:#2bd47d;color:#04220f;font-weight:600;font-size:19px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 .cmpbox{display:grid;justify-items:center;gap:6px}
 .dial2{position:relative;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);display:grid;place-items:center}
-.dial2 b{position:relative;font:800 26px/1 "Barlow Condensed",sans-serif;z-index:1;text-shadow:0 1px 4px #000}
+.dial2 b{position:relative;font:600 26px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;z-index:1;text-shadow:0 1px 4px #000}
 .needle{position:absolute;inset:8px;transition:transform .15s linear}
 .needle::before{content:"";position:absolute;left:50%;top:0;margin-left:-7px;border:7px solid transparent;border-bottom:44px solid #ff4d5e}
 .needle::after{content:"";position:absolute;left:50%;bottom:0;margin-left:-7px;border:7px solid transparent;border-top:44px solid #cfd6dc}
@@ -228,26 +226,26 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
 #sheet .grab,#sheet .mh{touch-action:none}
 #sheet .grab{position:relative;width:100%;height:20px;margin:-6px 0 -2px}
 #sheet .grab::after{content:"";position:absolute;left:50%;top:7px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(255,255,255,.25)}
-#sheet .info{color:var(--mut);font-weight:700;font-size:14px;padding:2px 4px 6px}
-.mi{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.07);font-weight:700;font-size:16px;text-align:left}
+#sheet .info{color:var(--mut);font-weight:500;font-size:14px;padding:2px 4px 6px}
+.mi{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.07);font-weight:500;font-size:16px;text-align:left}
 .mi svg{width:22px;height:22px;flex:none}
-.mi .v{margin-left:auto;color:var(--mut);font-weight:700;font-size:14px}
+.mi .v{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
 .mi .sw{margin-left:auto;width:46px;height:28px;border-radius:14px;background:rgba(255,255,255,.2);position:relative;flex:none}
 .mi .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 .mi .sw.on{background:#2bd47d}.mi .sw.on::after{left:21px}
 .mi.danger{background:rgba(220,40,55,.85)}
 .mi.okb{background:#0e7a52}
-#sheet .mh{display:flex;align-items:center;justify-content:space-between;font:800 24px/1 "Barlow Condensed",sans-serif;padding:2px 2px 4px}
-#sheet .mh button{font:700 15px/1 Barlow,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.1)}
+#sheet .mh{display:flex;align-items:center;justify-content:space-between;font:600 24px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;padding:2px 2px 4px}
+#sheet .mh button{font:600 15px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.1)}
 .chart{width:100%;height:auto;display:block;background:rgba(255,255,255,.05);border-radius:14px}
-.chart text{font:700 10px Barlow,sans-serif;fill:#8a96a1}
-.cleg{display:flex;gap:14px;justify-content:center;color:var(--mut);font-weight:700;font-size:13px}
+.chart text{font:600 10px -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;fill:#8a96a1}
+.cleg{display:flex;gap:14px;justify-content:center;color:var(--mut);font-weight:500;font-size:13px}
 .cleg i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
-.zl{color:var(--mut);font-size:13px;font-weight:700;margin-top:2px}
+.zl{color:var(--mut);font-size:13px;font-weight:500;margin-top:2px}
 .zb{margin-left:auto;display:flex;gap:8px}
-.zb button{width:48px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);font:800 26px/1 Barlow,sans-serif;color:#fff}
+.zb button{width:48px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);font:600 26px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;color:#fff}
 .seg{display:flex;gap:4px;background:rgba(255,255,255,.06);border-radius:12px;padding:3px}
-.seg button{flex:1;min-height:36px;border-radius:9px;font-weight:700;font-size:13px;color:var(--mut)}
+.seg button{flex:1;min-height:36px;border-radius:9px;font-weight:500;font-size:13px;color:var(--mut)}
 .seg button.on{background:rgba(255,255,255,.16);color:#fff}
 #chWrap{touch-action:none;user-select:none;-webkit-user-select:none}
 #chPan{width:100%;accent-color:#35d6ff}
@@ -257,27 +255,27 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
 .ov{position:absolute;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #result{background:linear-gradient(#0a0f1f,#1a0b33)}
 .rin{max-width:560px;margin:0 auto;padding:calc(28px + var(--sat)) 18px calc(28px + var(--sab));display:grid;gap:14px;text-align:center}
-.flag{font:800 15px/1 Barlow,sans-serif;color:var(--cy);letter-spacing:.2em}
-.rin h2{margin:0;font:800 30px/1.05 "Barlow Condensed",sans-serif}
-#score{font:800 96px/1 "Barlow Condensed",sans-serif;background:linear-gradient(#ffe45c,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sl{color:var(--mut);font-weight:800;font-size:13px;letter-spacing:.15em;margin-top:-8px}
-.rec{justify-self:center;background:var(--ye);color:#111;font-weight:800;border-radius:20px;padding:6px 14px}
+.flag{font:600 15px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;color:var(--cy);letter-spacing:.2em}
+.rin h2{margin:0;font:600 30px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+#score{font:600 96px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;background:linear-gradient(#ffe45c,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sl{color:var(--mut);font-weight:600;font-size:13px;letter-spacing:.15em;margin-top:-8px}
+.rec{justify-self:center;background:var(--ye);color:#111;font-weight:600;border-radius:20px;padding:6px 14px}
 .vs{display:grid;grid-template-columns:1fr 1px 1fr;align-items:center;background:rgba(255,255,255,.07);border-radius:20px;padding:14px 0}
 .vs hr{border:0;width:1px;height:48px;background:rgba(255,255,255,.2);margin:0}
-.vs small{display:block;color:var(--mut);font-weight:800;font-size:13px;letter-spacing:.12em}
-.vs b{font:800 32px/1.1 "Barlow Condensed",sans-serif}
-.delta{font-weight:800;font-size:18px}
+.vs small{display:block;color:var(--mut);font-weight:600;font-size:13px;letter-spacing:.12em}
+.vs b{font:600 32px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+.delta{font-weight:600;font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
 .st{background:rgba(255,255,255,.07);border-radius:18px;padding:12px 14px}
-.st small{color:var(--mut);font-weight:700;font-size:13px}
-.st b{display:block;font:800 30px/1.1 "Barlow Condensed",sans-serif}
-.st b span{font:700 13px Barlow,sans-serif;color:var(--mut);margin-left:4px}
+.st small{color:var(--mut);font-weight:500;font-size:13px}
+.st b{display:block;font:600 30px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+.st b span{font:600 13px -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;color:var(--mut);margin-left:4px}
 .gbox{display:flex;align-items:center;gap:12px;text-align:left;border-radius:18px;padding:14px 16px}
 .gbox svg{width:34px;height:34px;flex:none}
 .prim:disabled{background:var(--gr)}
 #history{background:#0b1016}
 .hhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(14px + var(--sat)) 16px 12px;background:#0b1016ee;backdrop-filter:blur(10px)}
-.hhead h2{margin:0;font:800 30px/1 "Barlow Condensed",sans-serif}
+.hhead h2{margin:0;font:600 30px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}
 #hlist{display:grid;gap:10px;padding:0 16px calc(20px + var(--sab));max-width:640px;margin:0 auto}
 .hi{background:#141c25;border:1px solid #223040;border-radius:18px;padding:14px;display:grid;gap:10px}
 .hi .top{display:flex;align-items:center;gap:12px}
@@ -287,16 +285,16 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
 .hi strong{font-size:17px;display:block}
 .hi .meta{color:var(--mut);font-size:13px}
 .hi .tm{margin-left:auto;text-align:right;white-space:nowrap}
-.hi .tm b{font:800 24px/1 "Barlow Condensed",sans-serif;display:block}
-.hi .tm span{color:#ff9d3a;font-weight:800;font-size:13px}
+.hi .tm b{font:600 24px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;display:block}
+.hi .tm span{color:#ff9d3a;font-weight:600;font-size:13px}
 .hi .acts{display:flex;gap:8px}
-.hi .rp{flex:1;min-height:46px;border-radius:14px;background:#3b2266;color:#e7d6ff;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+.hi .rp{flex:1;min-height:46px;border-radius:14px;background:#3b2266;color:#e7d6ff;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
 .hi .rp svg{width:20px;height:20px}
 .hi .gr{flex:none;width:52px;border-radius:14px;background:#123447;color:var(--cy);display:grid;place-items:center}
 .hi .gr svg{width:22px;height:22px}
 .hi .del{flex:none;width:46px;border-radius:14px;background:rgba(255,255,255,.07);color:var(--mut)}
 .empty{color:var(--mut);text-align:center;padding:40px 20px}
-#toast{position:absolute;z-index:30;left:50%;transform:translateX(-50%);top:calc(16px + var(--sat));padding:10px 16px;border-radius:14px;background:#2a1418;border:1px solid #6b2a35;color:#ffd0d6;font-weight:700;max-width:calc(100% - 24px)}
+#toast{position:absolute;z-index:30;left:50%;transform:translateX(-50%);top:calc(16px + var(--sat));padding:10px 16px;border-radius:14px;background:#2a1418;border:1px solid #6b2a35;color:#ffd0d6;font-weight:500;max-width:calc(100% - 24px)}
 
 /* Markerit */
 .puck{width:34px;height:34px;display:grid;place-items:center}
@@ -319,11 +317,11 @@ body:not(.driving) .maplibregl-ctrl-bottom-right{bottom:calc(112px + var(--sab))
 #lanes i{display:grid;place-items:center;width:34px;height:40px;border-radius:9px}
 #lanes i.ok{background:rgba(53,214,255,.28)}
 #lanes svg{width:30px;height:34px}
-#lanes small{background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:800;font-size:12.5px;padding:2px 10px;border-radius:10px}
+#lanes small{background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:600;font-size:12.5px;padding:2px 10px;border-radius:10px}
 body.lanes #camChip{top:calc(170px + var(--sat))}
-#segChip{position:absolute;z-index:5;left:10px;top:calc(100px + var(--sat));display:flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:18px;background:rgba(255,138,31,.75);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:800;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:calc(100% - 20px)}
+#segChip{position:absolute;z-index:5;left:10px;top:calc(100px + var(--sat));display:flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:18px;background:rgba(255,138,31,.75);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:600;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:calc(100% - 20px)}
 body.lanes #segChip{top:calc(160px + var(--sat))}
-#segChip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}#segChip small{font-weight:700;opacity:.85}
+#segChip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}#segChip small{font-weight:500;opacity:.85}
 #locate{bottom:calc(124px + var(--sab))}
 #fuelB{position:absolute;z-index:4;right:12px;bottom:calc(186px + var(--sab));width:52px;height:52px;border-radius:50%;background:var(--panel);backdrop-filter:blur(12px);display:grid;place-items:center}
 #fuelD{position:absolute;z-index:5;right:12px;bottom:calc(146px + var(--sab));width:48px;height:48px;border-radius:50%;background:rgba(70,74,80,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -334,27 +332,27 @@ body.lanes #segChip{top:calc(160px + var(--sat))}
 .ach>b{font-size:30px;line-height:1;flex:none;width:40px;text-align:center;filter:grayscale(1)}
 .ach.on>b{filter:none}
 .ach strong{display:block;font-size:15px}.ach small{display:block;color:var(--mut);font-size:12.5px;font-weight:600}
-.ach em{display:block;font-style:normal;font-size:12px;font-weight:800;color:var(--mut);margin-top:2px}.ach.on em{color:#ffd21f}
+.ach em{display:block;font-style:normal;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}.ach.on em{color:#ffd21f}
 .ach .bar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:5px;overflow:hidden}.ach .bar i{display:block;height:100%;background:var(--cy)}
 .wxsum{display:flex;gap:12px;align-items:center;border-radius:14px;padding:12px 14px}
 .wxsum b{font-size:28px}.wxsum strong{display:block}.wxsum small{color:var(--mut);font-weight:600;font-size:12.5px}
 .wxl{display:grid;gap:6px;margin-top:8px}
 .wxr{display:grid;grid-template-columns:74px 30px 44px 1fr;align-items:center;gap:6px;background:rgba(255,255,255,.05);border-radius:12px;padding:8px 10px}
-.wxr .wk{font-weight:800;font-size:14px}.wxr .wk small{display:block;color:var(--mut);font-weight:600;font-size:11.5px}
-.wxr>b{font-size:22px}.wxr .wt{font:800 22px/1 "Barlow Condensed",sans-serif}.wxr .wd{font-size:13px;font-weight:600;color:#dfe6ec}
-.wxr em{display:block;font-style:normal;font-weight:800;font-size:12px;margin-top:2px}.wxr em.w1{color:#ffd21f}.wxr em.w2{color:#ff9d3a}.wxr em.w3{color:#ff4d5e}
+.wxr .wk{font-weight:600;font-size:14px}.wxr .wk small{display:block;color:var(--mut);font-weight:600;font-size:11.5px}
+.wxr>b{font-size:22px}.wxr .wt{font:600 22px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}.wxr .wd{font-size:13px;font-weight:600;color:#dfe6ec}
+.wxr em{display:block;font-style:normal;font-weight:600;font-size:12px;margin-top:2px}.wxr em.w1{color:#ffd21f}.wxr em.w2{color:#ff9d3a}.wxr em.w3{color:#ff4d5e}
 .achnew{display:grid;gap:6px;text-align:left}
 .achnew .ach{opacity:1;background:linear-gradient(90deg,rgba(255,210,31,.25),rgba(255,255,255,.06))}.achnew .ach>b{filter:none}
 #replay{position:absolute;z-index:22;left:0;right:0;bottom:0;pointer-events:none;display:flex;justify-content:center}
 #replay[hidden]{display:none}
 .rpp{pointer-events:auto;width:100%;max-width:560px;background:rgba(20,26,36,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:22px 22px 0 0;padding:12px 14px calc(12px + var(--sab));display:grid;gap:8px;box-shadow:0 -10px 30px rgba(0,0,0,.5);max-height:62vh;overflow-y:auto}
-.rph{display:flex;align-items:center;justify-content:space-between;gap:8px}.rph b{font:800 22px/1.1 "Barlow Condensed",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rph{display:flex;align-items:center;justify-content:space-between;gap:8px}.rph b{font:600 22px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rpCh{touch-action:none}
-#rpRead{text-align:center;color:var(--mut);font-weight:700;font-size:14px}#rpRead b{color:#fff}
+#rpRead{text-align:center;color:var(--mut);font-weight:500;font-size:14px}#rpRead b{color:#fff}
 #rpSl{width:100%;accent-color:#35d6ff}
 .rpc{display:flex;gap:8px;align-items:center}.rpc .big{width:56px;flex:none;min-height:46px;font-size:20px}.rpc .seg{flex:1}
 #rpF.on{background:rgba(53,214,255,.3)}
-.rleg{display:flex;gap:10px;justify-content:center;color:var(--mut);font-weight:700;font-size:12px;flex-wrap:wrap}.rleg i{display:inline-block;width:14px;height:5px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.rleg{display:flex;gap:10px;justify-content:center;color:var(--mut);font-weight:500;font-size:12px;flex-wrap:wrap}.rleg i{display:inline-block;width:14px;height:5px;border-radius:2px;margin-right:4px;vertical-align:middle}
 body.replaying #top,body.replaying #status,body.replaying #locate,body.replaying #preview,body.replaying #fuelB,body.replaying .puck{visibility:hidden}
 body.night .maplibregl-ctrl-attrib{opacity:.6}
 .ntseg{flex:1;margin-left:auto;max-width:210px}
@@ -363,22 +361,22 @@ body.night .maplibregl-ctrl-attrib{opacity:.6}
 .str.drag{background:rgba(53,214,255,.2);box-shadow:0 6px 18px rgba(0,0,0,.4)}
 .sth{font-size:22px;color:var(--mut);padding:4px 6px;cursor:grab;touch-action:none}
 .stn{flex:none;width:26px;height:26px;border-radius:50%;background:#2aa8ff;color:#04202b;display:grid;place-items:center;font-size:13px}
-.stt{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stt small{display:block;color:var(--mut);font-weight:600;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.stt{flex:1;min-width:0;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stt small{display:block;color:var(--mut);font-weight:600;font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .stx{width:32px;height:32px;border-radius:16px;background:rgba(255,255,255,.08);color:var(--mut);flex:none}
 .stadd{justify-self:start}
-.stopM{width:24px;height:24px;border-radius:50%;background:#2aa8ff;border:3px solid #fff;color:#04202b;font-weight:800;font-size:12px;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-#tunChip{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(150px + var(--sat));padding:7px 14px;border-radius:18px;background:rgba(53,120,255,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:800;font-size:13.5px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+.stopM{width:24px;height:24px;border-radius:50%;background:#2aa8ff;border:3px solid #fff;color:#04202b;font-weight:600;font-size:12px;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#tunChip{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(150px + var(--sat));padding:7px 14px;border-radius:18px;background:rgba(53,120,255,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font-weight:600;font-size:13.5px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
 #camChip:not(.over){box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #camChip.over{background:rgba(216,31,48,.8)!important}
 .climit{display:inline-block;min-width:26px;height:26px;line-height:20px;border-radius:50%;background:#fff;border:3px solid #d81f30;color:#111;font-size:12px;text-align:center}
-.dyn{display:flex;align-items:center;justify-content:space-between;gap:8px}.dyn b{font:800 20px/1 "Barlow Condensed",sans-serif;text-transform:capitalize}
+.dyn{display:flex;align-items:center;justify-content:space-between;gap:8px}.dyn b{font:600 20px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;text-transform:capitalize}
 .dyn button{width:44px;height:40px;border-radius:12px;background:rgba(255,255,255,.1);font-size:24px;color:#fff}.dyn button:disabled{opacity:.3}
 .inst{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.06);border-radius:14px;padding:12px 14px;font-weight:600}
 .inst>b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--cy);color:#04202b;display:grid;place-items:center}
 .ishare{display:inline-block;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.15)}
 #viewer{position:absolute;z-index:8;left:12px;right:12px;bottom:calc(12px + var(--sab));max-width:560px;margin:0 auto;padding:16px;border-radius:22px;background:#111922;border:1px solid #223040;box-shadow:0 10px 30px rgba(0,0,0,.5);display:grid;gap:10px}
 #viewer[hidden]{display:none}
-.vwh{display:flex;align-items:baseline;justify-content:space-between}.vwh b{font:800 26px/1 "Barlow Condensed",sans-serif}.vwh small{color:var(--cy);font-weight:800;letter-spacing:.1em}
+.vwh{display:flex;align-items:baseline;justify-content:space-between}.vwh b{font:600 26px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif}.vwh small{color:var(--cy);font-weight:600;letter-spacing:.1em}
 #vwB{display:grid;gap:10px;color:var(--mut);font-weight:600}.vwn{color:#dfe6ec}.vwn b{color:#fff}
 body.viewer #fuelB,body.viewer #locate,body.viewer #top{display:none!important}
 @media (orientation:landscape) and (max-height:560px){
@@ -389,8 +387,8 @@ body.viewer #fuelB,body.viewer #locate,body.viewer #top{display:none!important}
  #warm{left:calc(10px + env(safe-area-inset-left));right:auto;width:min(50vw,560px);bottom:calc(84px + var(--sab))}
  #camChip{top:calc(10px + var(--sat));right:calc(10px + env(safe-area-inset-right))}
  body.lanes #camChip{top:calc(10px + var(--sat))}
- #segChip{top:auto;bottom:calc(86px + var(--sab));left:auto;right:calc(70px + env(safe-area-inset-right))}
- body.lanes #segChip{top:auto}
+ #segChip,body.lanes #segChip{top:calc(58px + var(--sat));bottom:auto;left:auto;right:calc(10px + env(safe-area-inset-right))}
+ #tunChip{top:calc(100px + var(--sat));left:auto;right:calc(10px + env(safe-area-inset-right));transform:none}
  #fuelD{bottom:calc(76px + var(--sab));right:calc(12px + env(safe-area-inset-right))}
  #recB{bottom:calc(136px + var(--sab));right:calc(12px + env(safe-area-inset-right))}
  #emoFeed{bottom:calc(84px + var(--sab));left:auto;right:calc(70px + env(safe-area-inset-right))}
@@ -402,6 +400,79 @@ body.viewer #fuelB,body.viewer #locate,body.viewer #top{display:none!important}
  .rpp{max-width:min(46vw,460px);max-height:100vh;height:100%;border-radius:0 22px 22px 0;align-content:start;padding-left:calc(14px + env(safe-area-inset-left))}
  .rin{max-width:640px}
 }
+
+/* v20: iOS-tyyli */
+#toast{background:rgba(44,46,52,.94);border:.5px solid rgba(255,255,255,.14);color:#fff;font-weight:500;border-radius:16px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 8px 30px rgba(0,0,0,.4);text-align:center}
+.fub{flex:none;min-width:44px;height:28px;padding:0 6px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:0}
+.mi.fu1{background:rgba(53,214,255,.16)}
+.num{letter-spacing:-.02em}
+#bDist,#spd b,#eta b,.pstats b,.st b,.vs b,#score,.rrow .tm b,.hi .tm b{letter-spacing:-.03em}
+.mi{font-weight:400;font-size:17px;min-height:50px;border-radius:12px;background:rgba(255,255,255,.07)}
+.mi .v{font-weight:400;font-size:15px}
+.mi .zl{font-weight:400}
+.mi:has(+ .mi){border-bottom-left-radius:0;border-bottom-right-radius:0}
+.mi + .mi{margin-top:-8px;border-top-left-radius:0;border-top-right-radius:0;box-shadow:inset 0 .5px 0 rgba(255,255,255,.12)}
+.mi.danger + .mi,.mi + .mi.danger,.mi.okb + .mi,.mi + .mi.okb{margin-top:0;border-radius:12px}
+.mi.danger:has(+ .mi),.mi:has(+ .mi.danger){border-radius:12px}
+.mi svg{width:22px;height:22px}
+.ic{display:inline-grid;place-items:center;width:22px;height:22px;flex:none}
+.ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mh2{display:flex;align-items:center;justify-content:space-between;padding:0 2px 4px}
+.mh2 b{font:600 22px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:17px;color:#fff;border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.4);text-shadow:0 1px 2px rgba(0,0,0,.5);flex:none}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:30px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:2px;background:rgba(255,255,255,.22)}
+input[type=range]::-moz-range-track{height:6px;border-radius:2px;background:rgba(255,255,255,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:6px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:6px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45)}
+.vlab span{font-weight:400}
+.dl b svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#segChip .ic svg{width:16px;height:16px}#segChip .ic{width:16px;height:16px}
+.big{font-weight:600}
+#sheet .mh{font:600 22px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+
+#qX{flex:none;width:52px;height:52px;min-height:52px;padding:0;justify-content:center;border-radius:50%;font-size:20px;font-weight:400}
+#qX[hidden]{display:none}
+body.searching #top{top:0;bottom:0;left:0;right:0;max-width:none;padding:calc(12px + var(--sat)) 14px calc(12px + var(--sab));flex-direction:column;justify-content:flex-start;background:rgba(18,20,24,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);overflow-y:auto;z-index:12}
+body.searching #homeMenuB,body.searching #dial{display:none}
+body.searching #results{max-height:none;background:rgba(255,255,255,.06)}
+body.searching #search{border-radius:12px;background:rgba(255,255,255,.1);min-height:46px}
+body.searching #q{min-height:46px}
+#sp{display:grid;gap:6px}
+.sph{font:600 20px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;margin:14px 4px 4px}
+.spg{border-radius:12px;background:rgba(255,255,255,.07);overflow:hidden}
+.spr{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:8px 14px;text-align:left;font-size:17px}
+.spr + .spr{box-shadow:inset 0 .5px 0 rgba(255,255,255,.12)}
+.spr .ic svg{stroke:var(--mut)}
+.spr b{display:block;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.spr small{display:block;color:var(--mut);font-size:14px}
+.spr div{flex:1;min-width:0}
+
+/* v20: Applen tyylinen alapaneeli */
+#top{left:10px;right:10px;bottom:calc(10px + var(--sab));max-width:520px;flex-direction:column;gap:10px;padding:6px 14px 16px;border-radius:30px;background:rgba(32,34,38,.72);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 10px 40px rgba(0,0,0,.45);border:.5px solid rgba(255,255,255,.12)}
+.grabh{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);align-self:center;margin:2px 0 0;flex:none}
+#top #search{background:rgba(0,0,0,.28);border-radius:14px;min-height:48px;backdrop-filter:none;-webkit-backdrop-filter:none}
+#top #q{min-height:48px;font-size:17px}
+#top .bar{gap:10px}
+#homeMenuB.avatar{width:48px;height:48px;font-size:19px}
+#dialH{font:600 20px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;margin:6px 2px 0}
+#dialH::after{content:" ›";color:var(--mut);font-weight:500}
+#dial{gap:6px}
+.dl{flex-direction:column;height:auto;gap:4px;padding:2px 0;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;border-radius:0}
+.dl i{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.dl.dlE i{background:rgba(255,255,255,.12)!important;box-shadow:none}
+.dl.dlE i svg{stroke:var(--cy)}
+.dl i svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+.dl i .ic,.dl i .ic svg{width:28px;height:28px}
+.dl span{font-size:14px;font-weight:400;color:#fff;max-width:84px}
+.dl small{font-size:13px;color:var(--mut);line-height:1;min-height:13px}.dl small.add{color:var(--cy)}
+#locate{bottom:calc(262px + var(--sab));background:rgba(32,34,38,.72);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+#fuelB{bottom:calc(324px + var(--sab));background:rgba(32,34,38,.72);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+body:not(.driving) .maplibregl-ctrl-bottom-right{bottom:calc(250px + var(--sab))}
+#status.err{bottom:calc(262px + var(--sab))}
+body.searching #top{border-radius:0;border:0;gap:8px}
+body.searching #dialH,body.searching .grabh{display:none}
+#pgHint{border-radius:14px}
+@media (orientation:landscape) and (max-height:560px){#top{max-width:420px;right:auto}#locate{bottom:calc(14px + var(--sab))}#fuelB{bottom:calc(76px + var(--sab))}body:not(.driving) .maplibregl-ctrl-bottom-right{bottom:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -412,13 +483,17 @@ body.viewer #fuelB,body.viewer #locate,body.viewer #top{display:none!important}
   </div>
 
   <div id="top">
+    <div class="grabh"></div>
     <div class="bar">
       <label id="search"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Minne ajetaan?" autocomplete="off" enterkeyhint="search" aria-label="Hae kohdetta"></label>
-      <button class="chip" id="homeMenuB" aria-label="Valikko"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
+      <button class="chip" id="qX" aria-label="Sulje haku" hidden>✕</button>
+      <button class="avatar" id="homeMenuB" aria-label="Valikko ja profiili">?</button>
     </div>
     <div id="pgHint" hidden><span>Yhteisajo: hae ja valitse kohde, niin ryhmä luodaan siihen</span><button id="pgX" aria-label="Peru yhteisajon luonti">✕</button></div>
 
     <div id="results" hidden></div>
+    <div id="sp" hidden></div>
+    <div id="dialH">Paikat</div>
     <div id="dial"></div>
   </div>
   <div id="status">Haetaan sijaintia…</div>
@@ -433,7 +508,7 @@ body.viewer #fuelB,body.viewer #locate,body.viewer #top{display:none!important}
       <div id="bMain"><svg id="bIcon" viewBox="-50 -50 100 100"></svg><div class="bcol"><div id="bDist" class="num">–</div><div id="bText"></div><div id="bThen" hidden></div></div></div>
     </div>
     <div id="lanes" hidden></div>
-    <div id="tunChip" hidden>🚇 GPS-signaali katosi, sijainti arvioidaan nopeudesta</div>
+    <div id="tunChip" hidden>GPS-signaali katosi, sijainti arvioidaan nopeudesta</div>
     <div id="segChip" hidden></div>
     <button id="fuelD" aria-label="Lähin polttoaineasema"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h7A1.5 1.5 0 0 1 14 3.5V20h1v2H3v-2h1zM6 4v6h6V4z"/><path d="M15 6.5 16.4 5l3.1 3.1c.3.3.5.7.5 1.1V17a2.5 2.5 0 0 1-5 0v-3h-1v-2h2a1 1 0 0 1 1 1v4a.5.5 0 0 0 1 0v-5.5a2 2 0 0 1-1.6-2V8.1z"/></svg></button>
     <div id="ghostChip" hidden></div>
@@ -514,7 +589,7 @@ let zoomOff = +localStorage.getItem('ajoar-zoom') || 0;
 const zoomLabel = () => Math.abs(zoomOff) < .05 ? 'automaattinen' : (zoomOff > 0 ? 'lähempänä +' : 'kauempana −') + Math.abs(zoomOff).toFixed(1).replace('.', ',');
 
 // ================= Kartta =================
-if (!window.maplibregl) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:auto 12px 90px;z-index:50;padding:14px;border-radius:14px;background:#2a1418;color:#ffd0d6;font-weight:700">Karttakirjasto ei latautunut. Tarkista nettiyhteys ja päivitä sivu.</div>'); }
+if (!window.maplibregl) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:auto 12px 90px;z-index:50;padding:14px;border-radius:14px;background:#2a1418;color:#ffd0d6;font-weight:500">Karttakirjasto ei latautunut. Tarkista nettiyhteys ja päivitä sivu.</div>'); }
 const map = new maplibregl.Map({
   container: 'map',
   style: {
@@ -585,7 +660,7 @@ function onPos(p) {
   if (!puck._map) puck.addTo(map);
   $('status').hidden = !!nav || !!route; $('status').classList.remove('err');
   $('status').textContent = `Sijainti löytyi (±${Math.round(c.accuracy)} m). Hae kohde tai paina karttaa pitkään.`;
-  if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15 }); }
+  if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15 }); renderDial(); }
   else if (!nav && follow && !route) map.easeTo({ center: pos, duration: 600 });
   if (nav) navUpdate();
 }
@@ -645,6 +720,35 @@ async function doSearch() {
     showResults(fs);
   } catch (e) { if (e.name !== 'AbortError') toast('Haku epäonnistui. Tarkista nettiyhteys.'); }
 }
+// Hakupaneeli: äskeiset kohteet ja lähin ABC/St1, kuten Applen Kartoissa
+const RK = 'ajoar-recent';
+const loadRecent = () => { const r = LSget(RK, []); return Array.isArray(r) ? r.filter(x => x && Array.isArray(x.pos)) : []; };
+function addRecent(d) { if (!d?.pos || /^Segmentti:/.test(d.name)) return; LSset(RK, [{ name: d.name, sub: d.sub || '', pos: d.pos }, ...loadRecent().filter(x => dist(x.pos, d.pos) > 50)].slice(0, 8)); }
+function openSearchPanel() {
+  if (document.body.classList.contains('searching')) return;
+  document.body.classList.add('searching'); $('qX').hidden = false; renderSearchPanel();
+}
+function closeSearchPanel() {
+  document.body.classList.remove('searching'); $('qX').hidden = true; $('sp').hidden = true; $('results').hidden = true;
+}
+function renderSearchPanel() {
+  const sp = $('sp'); if ($('q').value.trim()) { sp.hidden = true; return; }
+  const rec = loadRecent();
+  sp.innerHTML = `${rec.length ? `<div class="sph">Äskeiset</div><div class="spg">${rec.map((r, i) => `<button class="spr" data-rc="${i}">${IC.hist}<div><b>${esc(r.name)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</div></button>`).join('')}</div>` : ''}
+    <div class="sph">Lähin bensa-asema</div><div class="spg" id="spFuel"><div class="spr"><span class="ic"></span><div><small>Haetaan lähintä ABC- tai St1-asemaa…</small></div></div></div>`;
+  sp.hidden = false;
+  sp.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { const r = rec[+b.dataset.rc]; closeSearchPanel(); $('q').blur(); planTo({ name: r.name, sub: r.sub, pos: r.pos }); });
+  if (!me) { $('spFuel').innerHTML = '<div class="spr"><span class="ic"></span><div><small>Odotetaan sijaintia…</small></div></div>'; return; }
+  fuelList().then(list => {
+    const box = $('spFuel'); if (!box) return;
+    const best = fuelBest(list);
+    box.innerHTML = best.length ? best.map((x, i) => `<button class="spr" data-fu="${i}"><span class="fub" style="background:${x.col};color:${x.brand === 'St1' ? '#111' : '#fff'}">${x.brand}</span><div><b>${esc(x.name)}</b><small>${fmtDist(x.d)}${x.city ? ' · ' + esc(x.city) : ''}</small></div></button>`).join('') : '<div class="spr"><span class="ic"></span><div><small>Lähistöltä ei löytynyt ABC- tai St1-asemaa.</small></div></div>';
+    box.querySelectorAll('[data-fu]').forEach(b => b.onclick = () => { const x = best[+b.dataset.fu]; bump('fuel'); closeSearchPanel(); $('q').blur(); planTo({ name: x.name, sub: x.brand + '-asema', pos: x.pos }); });
+  }).catch(e => { const box = $('spFuel'); if (box) box.innerHTML = `<button class="spr" id="spFuR"><span class="ic"></span><div><small>Asemia ei saatu haettua (${esc(e.message)}). Napauta yrittääksesi uudelleen.</small></div></button>`; const r = $('spFuR'); if (r) r.onclick = renderSearchPanel; });
+}
+$('q').addEventListener('focus', openSearchPanel);
+$('q').addEventListener('input', () => { const has = !!$('q').value.trim(); $('sp').hidden = has; if (!has) { $('results').hidden = true; renderSearchPanel(); } });
+$('qX').onclick = () => { $('q').value = ''; $('q').blur(); closeSearchPanel(); };
 function showResults(fs) {
   const box = $('results');
   if (!fs.length) { box.innerHTML = '<div class="res"><div><span>Ei tuloksia</span></div></div>'; box.hidden = false; return; }
@@ -656,7 +760,7 @@ function showResults(fs) {
   });
   box.innerHTML = items.map((it, i) => `<button class="res" data-i="${i}"><i><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg></i><div><strong>${esc(it.name)}</strong><span>${esc(it.sub)}</span></div>${me ? `<em class="num">${fmtDist(dist(me.pos, it.pos))}</em>` : ''}</button>`).join('');
   box.hidden = false;
-  box.querySelectorAll('.res[data-i]').forEach(b => b.onclick = () => { box.hidden = true; $('q').blur(); planTo(items[+b.dataset.i]); });
+  box.querySelectorAll('.res[data-i]').forEach(b => b.onclick = () => { box.hidden = true; $('q').blur(); closeSearchPanel(); planTo(items[+b.dataset.i]); });
 }
 
 // ================= Reititys =================
@@ -764,7 +868,7 @@ async function planTo(d, ghost = null) {
   if (!me) { toast('Odotetaan sijaintia…'); return; }
   if (pendingStop && dest) { pendingStop = false; $('pgHint').hidden = true; if (dist(d.pos, dest.pos) > 30) stops.push(d); d = dest; ghost = ghostRec; }
   if (ghost) stops = [];
-  dest = d; ghostRec = ghost;
+  dest = d; ghostRec = ghost; closeSearchPanel(); if (!ghost) addRecent(d);
   $('preview').hidden = false; $('dial').hidden = true;
   $('preview').innerHTML = `<h2>${esc(d.name)}</h2><p>Lasketaan reittiä…</p>`;
   destMarker.setLngLat(d.pos).addTo(map);
@@ -895,7 +999,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now;
   if (!nav || nav.done || !route || !nav.fix) return;
-  const f = nav.fix, tunnel = now - f.t > 4000 && f.off < 35 && f.v > 3, age = Math.min((now - f.t) / 1000 + LEAD, tunnel ? 150 : 3);
+  const f = nav.fix, tunnel = now - f.t > 6000 && f.off < 35 && f.v > 3, age = Math.min((now - f.t) / 1000 + LEAD, tunnel ? 150 : 3);
   if (tunnel !== !!nav.tunnel) { nav.tunnel = tunnel; $('tunChip').hidden = !tunnel; }
   let pos, brgT;
   if (f.off < 35) {
@@ -1108,7 +1212,8 @@ function finish(manual) {
   const actual = Math.max(1, (Date.now() - nav.start) / 1000), planned = nav.plannedDuration;
   const distance = Math.max(nav.dist, manual ? nav.dist : route.total * .9);
   const res = { id: Date.now(), name: dest.name, sub: dest.sub || '', dest: dest.pos, start: nav.track[0] ? [nav.track[0][1], nav.track[0][2]] : me.pos, date: nav.start, planned, actual, dist: distance, avg: distance / actual, max: nav.vmax, score: Math.round(planned / actual * 1000), track: nav.track, over: nav.overT || 0, lim: !!nav.lim, curves: route?.curves || 0, warm: !!nav.wasWarm, camsOk: nav.camsOk || 0, land: !!nav.land, nightMap: !!nightOn };
-  if (nav.ghost) res.ghostWin = actual < nav.ghost.actual;
+  if (nav.mpEnded || (manual && route && route.total - (nav.pd ?? nav.progress) > 400)) res.partial = true;
+  if (nav.ghost && !res.partial) res.ghostWin = actual < nav.ghost.actual;
   const newAch = checkAch(res), segRes = nav.segRes || [];
   const h = loadHist(), prev = h.filter(x => dist(x.dest, res.dest) < 200).map(x => x.actual), best = prev.length ? Math.min(...prev) : null;
   const delta = actual - planned, early = delta <= 0;
@@ -1118,15 +1223,16 @@ function finish(manual) {
     ghostHtml = `<div class="gbox" style="background:${win ? 'rgba(43,212,125,.25)' : 'rgba(178,119,255,.28)'}"><svg viewBox="0 0 24 24" fill="${win ? '#2bd47d' : '#b277ff'}"><circle cx="12" cy="9" r="6"/><path d="M8 14l-2 8 6-3 6 3-2-8z"/></svg><div><strong>${win ? 'Voitit ghostin!' : 'Ghost voitti tällä kertaa'}</strong><div class="num" style="opacity:.8">${win ? '−' : '+'}${fmtDur(gd)} vs. ghost (${fmtDur(nav.ghost.actual)})</div></div></div>`;
     if (nav.ghosts?.length) {
       const all = [{ name: 'Sinä', t: actual, me: true }, { name: nav.ghost.ghostName || 'Oma haamu', t: nav.ghost.actual }, ...nav.ghosts.map(x => ({ name: x.name, t: x.actual, c: x.color }))].sort((a, b) => a.t - b.t);
-      ghostHtml += `<div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:800;letter-spacing:.1em">SIJA HAAMUJEN JOUKOSSA ${all.findIndex(x => x.me) + 1}/${all.length}</small><div class="mprank">${all.map((x, k) => `<div class="rrow${x.me ? ' mine' : ''}"><b class="pos">${k + 1}</b><i style="background:${x.me ? '#1e88ff' : x.c || '#a266ff'}"></i><div class="nm">${esc(x.name)}</div><div class="tm"><b class="num">${fmtDur(x.t)}</b></div></div>`).join('')}</div></div>`;
+      ghostHtml += `<div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:600;letter-spacing:.1em">SIJA HAAMUJEN JOUKOSSA ${all.findIndex(x => x.me) + 1}/${all.length}</small><div class="mprank">${all.map((x, k) => `<div class="rrow${x.me ? ' mine' : ''}"><b class="pos">${k + 1}</b><i style="background:${x.me ? '#1e88ff' : x.c || '#a266ff'}"></i><div class="nm">${esc(x.name)}</div><div class="tm"><b class="num">${fmtDur(x.t)}</b></div></div>`).join('')}</div></div>`;
     }
   }
   $('result').innerHTML = `<div class="rin">
     <div><svg viewBox="-50 -50 100 100" width="54" height="54">${flagSvg}</svg><div class="flag">${nav.mpEnded ? 'AJO PÄÄTETTY' : (manual && route && route.total - (nav.pd ?? nav.progress) > 400) ? 'AJO LOPETETTU' : 'PERILLÄ'}</div><h2>${esc(res.name)}</h2></div>
-    <div><div id="score" class="num">0</div><div class="sl">PISTETTÄ</div></div>
+    ${nav.mpEnded ? '<div class="info" style="text-align:center">Ajo päätettiin kesken, joten pisteitä ja saapumisaikaa ei lasketa. Sijoitus perustuu ajettuun matkaan.</div><div id="score" hidden>0</div>' : `    <div><div id="score" class="num">0</div><div class="sl">PISTETTÄ</div></div>
     ${best !== null && actual < best ? '<div class="rec">Uusi ennätys tähän kohteeseen!</div>' : ''}
     <div class="vs"><div><small>ETA</small><b class="num">${fmtClock(new Date(res.date + planned * 1000))}</b></div><hr><div><small>SAAVUIT</small><b class="num" style="color:${early ? 'var(--gr)' : '#ff9d3a'}">${fmtClock(new Date(res.date + actual * 1000))}</b></div></div>
     <div class="delta num" style="color:${early ? 'var(--gr)' : '#ff9d3a'}">${early ? fmtDur(delta) + ' ennen arviota' : fmtDur(delta) + ' arviota myöhemmin'}</div>
+`}
     <div class="grid">
       <div class="st"><small>Keskinopeus</small><b class="num">${kmh(res.avg)}<span>km/h</span></b></div>
       <div class="st"><small>Huippunopeus</small><b class="num">${kmh(res.max)}<span>km/h</span></b></div>
@@ -1135,10 +1241,10 @@ function finish(manual) {
     </div>
     ${nav.mp ? '<div id="mpRes" style="display:grid;gap:6px;text-align:left"></div>' : ''}
     ${ghostHtml}
-    ${segRes.length ? `<div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:800;letter-spacing:.1em">SEGMENTIT</small><div class="mprank">${segRes.map(x => `<div class="rrow${x.rec ? ' mine' : ''}"><b class="pos">🏁</b><div class="nm">${esc(x.name)}<small>${x.prev == null ? 'ensimmäinen aika' : x.rec ? `uusi ennätys, −${fmtDur(x.prev - x.t)}` : `ennätys ${fmtDur(x.prev)}`}</small></div><div class="tm"><b class="num">${fmtDur(x.t)}</b></div></div>`).join('')}</div></div>` : ''}
-    ${newAch.length ? `<div class="achnew"><small style="color:var(--mut);font-weight:800;letter-spacing:.1em">UUDET SAAVUTUKSET</small>${newAch.map(a => `<div class="ach on"><b>${a[1]}</b><div><strong>${esc(a[2])}</strong><small>${esc(a[3])}</small></div></div>`).join('')}</div>` : ''}
-    <div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:800;letter-spacing:.1em">NOPEUS MATKAN AIKANA</small>${speedChart(res.track, nav.ghost?.track)}</div>
-    <div class="prow">${res.track.length > 3 ? '<button class="big sec" id="rpB" style="flex:1">🎬 Uusinta</button>' : ''}<button class="big sec" id="imgB" style="flex:1">📤 Jaa kuva</button></div>
+    ${segRes.length ? `<div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:600;letter-spacing:.1em">SEGMENTIT</small><div class="mprank">${segRes.map(x => `<div class="rrow${x.rec ? ' mine' : ''}"><b class="pos">🏁</b><div class="nm">${esc(x.name)}<small>${x.prev == null ? 'ensimmäinen aika' : x.rec ? `uusi ennätys, −${fmtDur(x.prev - x.t)}` : `ennätys ${fmtDur(x.prev)}`}</small></div><div class="tm"><b class="num">${fmtDur(x.t)}</b></div></div>`).join('')}</div></div>` : ''}
+    ${newAch.length ? `<div class="achnew"><small style="color:var(--mut);font-weight:600;letter-spacing:.1em">UUDET SAAVUTUKSET</small>${newAch.map(a => `<div class="ach on"><b>${a[1]}</b><div><strong>${esc(a[2])}</strong><small>${esc(a[3])}</small></div></div>`).join('')}</div>` : ''}
+    <div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:600;letter-spacing:.1em">NOPEUS MATKAN AIKANA</small>${speedChart(res.track, nav.ghost?.track)}</div>
+    <div class="prow">${res.track.length > 3 ? '<button class="big sec" id="rpB" style="flex:1">Katso uusinta</button>' : ''}<button class="big sec" id="imgB" style="flex:1">Jaa kuva</button></div>
     ${nav.mp ? '<button class="big prim" id="doneB">Valmis</button><div class="info" id="saveB" style="text-align:center">Tallennettu historiaan</div>' : `<div class="prow"><button class="big prim" id="saveB" style="flex:1">Tallenna</button><button class="big sec" id="saveNB" style="flex:1">Tallenna nimellä</button></div>
     <div class="jrow" id="saveNR" hidden><input id="saveNI" maxlength="40" placeholder="Esim. Aamuajo töihin" style="letter-spacing:0;text-transform:none"><button class="big prim" id="saveNOk">Tallenna</button></div>
     <button class="big sec" id="doneB">Unohda ajo</button>`}
@@ -1216,7 +1322,7 @@ function showStats(rec) {
     <input type="range" id="chPan" min="0" max="1000" value="1000" aria-label="Selaa graafia">
     <div class="info" id="chRead" style="text-align:center"></div>
     <div class="info" style="text-align:center;font-size:12px;padding:0">Kosketa graafia nähdäksesi nopeuden. Nipistä zoomataksesi, liu'uta palkkia selataksesi.</div>
-    ${live ? '' : '<div class="prow"><button class="big sec" id="stRp" style="flex:1">🎬 Uusinta</button><button class="big sec" id="stSeg" style="flex:1">🏁 Luo segmentti</button></div>'}`;
+    ${live ? '' : '<div class="prow"><button class="big sec" id="stRp" style="flex:1">Uusinta</button><button class="big sec" id="stSeg" style="flex:1">Luo segmentti</button></div>'}`;
   if (!live) { $('stRp').onclick = e => { e.stopPropagation(); openReplay(rec, $('history').hidden ? null : 'history'); }; $('stSeg').onclick = e => { e.stopPropagation(); openSegCreate(rec); }; }
   const wrap = $('chWrap'), pan = $('chPan');
   const view = () => {
@@ -1328,7 +1434,7 @@ async function pickPoint(ll) {
   const pos = [+ll.lng.toFixed(6), +ll.lat.toFixed(6)];
   if (!inRegion(pos)) { toast('Kohde voi olla vain Suomessa tai Ruotsissa.'); return; }
   try { navigator.vibrate?.(30); } catch {}
-  $('results').hidden = true; $('q').blur();
+  $('results').hidden = true; $('q').blur(); closeSearchPanel();
   let name = 'Valittu kohta', sub = pos[1].toFixed(5) + ', ' + pos[0].toFixed(5);
   try {
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 2500);
@@ -1347,9 +1453,7 @@ async function fetchCameras(rt) {
   let s = 90, w = 180, n = -90, e = -180;
   rt.coords.forEach(c => { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); });
   const pad = .004, q = `[out:json][timeout:25];node["highway"="speed_camera"](${(s - pad).toFixed(5)},${(w - pad).toFixed(5)},${(n + pad).toFixed(5)},${(e + pad).toFixed(5)});out;`;
-  const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
-  if (!r.ok) return;
-  const j = await r.json();
+  const j = await overpass(q, 15000);
   const cams = [];
   (j.elements || []).forEach(el => {
     if (!Number.isFinite(el.lon) || !Number.isFinite(el.lat)) return;
@@ -1404,29 +1508,29 @@ function openMenu() {
     const remS = route.duration * nav.remaining / Math.max(1, route.total);
     it.push(`<div class="info">Matkaa jäljellä ${fmtDist(nav.remaining)} · noin ${fmtMin(remS)}${route.curves ? ` · ${route.curves} tiukkaa mutkaa reitillä` : ''}</div>`);
   }
-  if (nav) it.push(`<button class="mi" data-a="stats">${I.chart}Matkatiedot<span class="v">nopeus ajan funktiona</span></button>`);
-  it.push(`<button class="mi" data-a="fuel">${fuelIc}Lähin polttoaineasema<span class="v">${nav ? 'lisää pysähdys' : 'hae'}</span></button>`);
-  it.push(`<button class="mi" data-a="wx"><span style="font-size:20px;width:22px">🌦️</span>${route ? 'Keli reitillä' : 'Keli nyt'}<span class="v">liukkaus, sade</span></button>`);
+  if (nav) it.push(`<button class="mi" data-a="stats">${IC.chart}Matkatiedot<span class="v">nopeus ajan funktiona</span></button>`);
+  it.push(`<button class="mi" data-a="fuel">${IC.fuel}Lähin ABC tai St1<span class="v">${nav ? 'pysähdys reitille' : 'hae'}</span></button>`);
+  it.push(`<button class="mi" data-a="wx">${IC.wx}${route ? 'Keli reitillä' : 'Keli nyt'}<span class="v">liukkaus, sade</span></button>`);
   it.push(`<div class="mi vm">${I.vol}<div style="flex:1;display:grid;gap:4px;padding:8px 0"><div>Ääniopastus <span class="v" id="vLab" style="margin-left:6px">${VOICE_LABELS[voiceMode]}</span></div><input type="range" id="vSl" min="0" max="2" step="1" value="${voiceMode}" aria-label="Ääniopastus"><div class="vlab"><span>Pois</span><span>Nopeuskamerat</span><span>Kaikki</span></div></div></div>`);
   it.push(`<button class="mi" data-a="zoomSl">${I.zoom}Kartan zoom<span class="v">${nav ? zoomLabel() : 'säädä'}</span></button>`);
   it.push(`<button class="mi" data-a="mode">${mode === 'd3' ? I.top : I.d3}${mode === 'd3' ? 'Näytä kartta ylhäältä' : 'Näytä 3D-näkymä'}</button>`);
-  it.push(`<div class="mi"><span style="font-size:20px;width:22px">🌙</span>Yönäkymä<div class="seg ntseg">${NIGHT_LABELS.map((l, i) => `<button data-a="nt" data-v="${i}" class="${i === nightPref ? 'on' : ''}">${l}</button>`).join('')}</div></div>`);
+  it.push(`<div class="mi">${IC.moon}Yötila<div class="seg ntseg">${NIGHT_LABELS.map((l, i) => `<button data-a="nt" data-v="${i}" class="${i === nightPref ? 'on' : ''}">${l}</button>`).join('')}</div></div>`);
   it.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · korjaus ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
-  if (!nav) it.push(`<button class="mi" data-a="prof">${carSvg(myCar().model, myCar().color, false).replace('class="carsvg"', 'class="carsvg mini"')}<div>${esc(profName())}<div class="zl">${profile?.guest ? 'Vieras · luo profiili' : 'Profiili · auto ja väri'}</div></div></button>`);
-  if (nav && !nav.done) it.splice(nav.mp ? 2 : 1, 0, `<button class="mi" data-a="share"><span style="font-size:20px;width:22px">📍</span>Jaa sijainti ja saapumisaika<span class="v">${share ? 'jaossa' : 'vain tämä matka'}</span></button>`);
-  if (!nav) it.push(`<button class="mi" data-a="hist">${I.hist}Historia</button>`);
-  it.push(`<button class="mi" data-a="diary"><span style="font-size:20px;width:22px">📔</span>Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
-  if (!isStandalone()) it.push(`<button class="mi" data-a="inst"><span style="font-size:20px;width:22px">📲</span>Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  it.push(`<button class="mi" data-a="segs"><span style="font-size:20px;width:22px">🏁</span>Segmentit<span class="v">${loadSegs().length || 'luo historiasta'}</span></button>`);
-  { const g = LSget(ACHK, {}); it.push(`<button class="mi" data-a="ach"><span style="font-size:20px;width:22px">🏆</span>Saavutukset<span class="v">${ACH.filter(a => g[a[0]]).length}/${ACH.length}</span></button>`); }
-  if (!nav && !mp) it.push(`<button class="mi" data-a="mpMenu">${I.group}Yhteisajo<span class="v">ajakaa yhdessä</span></button>`);
-  if (nav?.mp) it.unshift(`<button class="mi" data-a="mpStand">${I.group}Yhteisajon tilanne</button>`);
+  if (nav && !nav.done) it.splice(nav.mp ? 2 : 1, 0, `<button class="mi" data-a="share">${IC.pin}Jaa sijainti ja saapumisaika<span class="v">${share ? 'jaossa' : 'vain tämä matka'}</span></button>`);
+  if (!nav) it.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
+  it.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
+  if (!isStandalone()) it.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
+  it.push(`<button class="mi" data-a="segs">${IC.flag}Segmentit<span class="v">${loadSegs().length || 'luo historiasta'}</span></button>`);
+  { const g = LSget(ACHK, {}); it.push(`<button class="mi" data-a="ach">${IC.trophy}Saavutukset<span class="v">${ACH.filter(a => g[a[0]]).length}/${ACH.length}</span></button>`); }
+  if (!nav && !mp) it.push(`<button class="mi" data-a="mpMenu">${IC.group}Yhteisajo<span class="v">ajakaa yhdessä</span></button>`);
+  if (nav?.mp) it.unshift(`<button class="mi" data-a="mpStand">${IC.group}Yhteisajon tilanne</button>`);
   if (nav) {
     const near = nav.remaining != null && nav.remaining < 400;
     it.push(near ? `<button class="mi okb" data-a="finish">${I.flag}Olen perillä, näytä tulos</button>` : `<button class="mi danger" data-a="stop">${I.stop}Lopeta ajo</button>`);
   }
-  it.push('<div id="ver2">v19 · pysähdykset, päiväkirja, live-seuranta, tunnelitila, jakokuva</div>');
-  $('sheet').innerHTML = '<div class="grab"></div>' + it.join('');
+  it.push('<div id="ver2">v20 · uusi ulkoasu, ABC/St1-haku</div>');
+  const ini = (profName().match(/\p{L}/u) || ['?'])[0].toUpperCase();
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh2"><b>${nav ? 'Ajo' : 'Kartta Ukko'}</b><button class="avatar" data-a="prof" style="background:${myCar().color}" aria-label="Profiili: ${esc(profName())}" title="${esc(profName())}">${esc(ini)}</button></div>` + it.join('');
   showSheet();
   const vs = $('vSl');
   vs.oninput = () => { voiceMode = +vs.value; localStorage.setItem('ajoar-voicemode', voiceMode); $('vLab').textContent = VOICE_LABELS[voiceMode]; try { speechSynthesis.cancel(); } catch {} };
@@ -1444,13 +1548,35 @@ const DK = 'ajoar-dial';
 function loadDial() { try { const d = JSON.parse(localStorage.getItem(DK) || '[]'); return [0, 1, 2, 3].map(i => d[i] && Array.isArray(d[i].pos) ? d[i] : null); } catch { return [null, null, null, null]; } }
 const saveDial = d => { localStorage.setItem(DK, JSON.stringify(d)); renderDial(); };
 const showHint = t => { $('pgHint').querySelector('span').textContent = t; $('pgHint').hidden = false; };
-const DIAL_ICONS = ['🏠', '💼', '⭐', '📍'];
+
+const ic = d => `<span class="ic"><svg viewBox="0 0 24 24">${d}</svg></span>`;
+const IC = {
+  fuel: ic('<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 9h2.5L19 11.5V18a1.5 1.5 0 0 1-3 0v-3h-2"/>'),
+  wx: ic('<path d="M7 16.5a4 4 0 1 1 .9-7.9A5.2 5.2 0 0 1 17.8 9a3.7 3.7 0 0 1-.5 7.5z"/><path d="M8.5 19.5 8 21M12.5 19.5 12 21M16.5 19.5 16 21"/>'),
+  moon: ic('<path d="M20 14.6A8 8 0 0 1 9.4 4a8 8 0 1 0 10.6 10.6z"/>'),
+  flag: ic('<path d="M5 21V4M5 4h11.5l-2 4 2 4H5"/>'),
+  trophy: ic('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5.5a2.8 2.8 0 0 0 2.6 3.8M16 6h2.5a2.8 2.8 0 0 1-2.6 3.8M12 13v4M9 20.5h6M10 17h4v3.5h-4z"/>'),
+  pin: ic('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
+  book: ic('<path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 0 7.5 23H19v-5M9 7.5h6"/>'),
+  add: ic('<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8.5v7M8.5 12h7"/>'),
+  hist: ic('<path d="M4 12a8 8 0 1 0 2.3-5.7M4 4.5v3.8h3.8M12 8v4.3l2.8 1.7"/>'),
+  chart: ic('<path d="M4 4v16h16"/><path d="m7.5 14.5 3.5-4.5 3 2.5 4.5-6"/>'),
+  group: ic('<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.4-3.3 2.8-5.3 6-5.3s5.6 2 6 5.3"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16.2 14.3c2.6-.3 4.5 1.4 4.8 4.4"/>'),
+  share: ic('<path d="M12 3v12M8 7l4-4 4 4M5.5 12v7a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-7"/>'),
+  map: ic('<path d="M3.5 6.5 9 4.5l6 2 5.5-2v13L15 19.5l-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>'),
+  car: ic('<path d="M4.5 16.5v-4l2-5h11l2 5v4zM4.5 16.5V19M19.5 16.5V19M4.5 12.5h15"/><circle cx="8" cy="14.5" r=".6"/><circle cx="16" cy="14.5" r=".6"/>'),
+  play: ic('<path d="M7 4.5v15l12-7.5z"/>'),
+  home: ic('<path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>'),
+  work: ic('<rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M9 7V5h6v2M3.5 12.5h17"/>'),
+  star: ic('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>'),
+};
+const DIAL_ICONS = [IC.home, IC.work, IC.star, IC.pin];
+const DIAL_NAMES = ['Koti', 'Työ', 'Suosikki', 'Paikka'], DIAL_COLS = ['linear-gradient(#3fd0f0,#1597c9)', 'linear-gradient(#5b8cff,#2c5fe0)', 'linear-gradient(#ffb03a,#f07a12)', 'linear-gradient(#ff6f8f,#e0365e)'];
 function renderDial() {
   const d = loadDial();
-  $('dial').innerHTML = d.map((x, i) => x
-    ? `<button class="dl" data-dl="${i}"><b>${DIAL_ICONS[i]}</b><span>${esc(x.name)}</span></button>`
-    : `<button class="dl dlE" data-dl="${i}" aria-label="Lisää pikavalinta"><b>+</b></button>`).join('');
+  $('dial').innerHTML = d.map((x, i) => `<button class="dl${x ? '' : ' dlE'}" data-dl="${i}" aria-label="${x ? esc(x.name) : 'Lisää ' + DIAL_NAMES[i]}"><i style="background:${DIAL_COLS[i]}">${DIAL_ICONS[i]}</i><span>${esc(x ? x.name : DIAL_NAMES[i])}</span><small class="${x ? '' : 'add'}">${x ? (me ? fmtDist(dist(me.pos, x.pos)) : '') : 'Lisää'}</small></button>`).join('');
 }
+function updateAvatar() { const b = $('homeMenuB'); if (!b) return; b.textContent = ((profName().match(/\p{L}/u) || ['?'])[0]).toUpperCase(); b.style.background = myCar().color; }
 {
   let lpT = null, lpDone = false;
   const el = $('dial');
@@ -1467,7 +1593,7 @@ function renderDial() {
 function dialEdit(i) {
   const x = loadDial()[i]; if (!x) { pendingSlot = i; showHint(`Pikavalinta ${i + 1}: hae paikka tai paina karttaa pitkään`); return; }
   try { navigator.vibrate?.(30); } catch {}
-  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">${DIAL_ICONS[i]} ${esc(x.name)}<button data-a="close">Sulje</button></div>
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">${esc(x.name)}<button data-a="close">Sulje</button></div>
     <div class="info">${esc(x.sub || '')}</div>
     <button class="mi" id="dlGo">Aja tänne</button>
     <button class="mi" id="dlRep">Vaihda paikka</button>
@@ -1569,7 +1695,7 @@ function openHistory() {
   $('hlist').innerHTML = h.length ? h.map((x, i) => {
     const d = new Date(x.date), best = isBest(x);
     return `<div class="hi"><div class="top"><div class="tr${best ? ' best' : ''}"><svg viewBox="0 0 24 24" fill="currentColor">${best ? '<path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Z"/>' : '<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7h-2.5v-2h-9v2H5zm2.5 3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm9 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6ZM7.2 10h9.6l-1-3H8.2z"/>'}</svg></div>
-      <div><strong>${esc(x.title || x.name)}</strong>${x.title ? `<div class="meta">${esc(x.name)}</div>` : ''}<div class="meta">${d.toLocaleDateString('fi-FI')} ${fmtClock(d)} · ${fmtDist(x.dist)} · ⌀ ${kmh(x.avg)} · max ${kmh(x.max)} km/h</div>${x.group ? (() => { const f = x.group.results.filter(r => r.fin), i = f.findIndex(r => r.id === x.group.me); return `<div class="meta" style="color:var(--cy);font-weight:700">Yhteisajo ${esc(x.group.code)}${i >= 0 ? ` · sija ${i + 1}/${x.group.results.length}` : ''}</div>`; })() : ''}</div>
+      <div><strong>${esc(x.title || x.name)}</strong>${x.title ? `<div class="meta">${esc(x.name)}</div>` : ''}<div class="meta">${d.toLocaleDateString('fi-FI')} ${fmtClock(d)} · ${fmtDist(x.dist)} · ⌀ ${kmh(x.avg)} · max ${kmh(x.max)} km/h</div>${x.group ? (() => { const f = x.group.results.filter(r => r.fin), i = f.findIndex(r => r.id === x.group.me); return `<div class="meta" style="color:var(--cy);font-weight:500">Yhteisajo ${esc(x.group.code)}${i >= 0 ? ` · sija ${i + 1}/${x.group.results.length}` : ''}</div>`; })() : ''}</div>
       <div class="tm"><b class="num">${fmtDur(x.actual)}</b><span>${Number(x.score) || 0} p</span></div></div>
       <div class="acts"><button class="gr" data-rn="${i}" aria-label="Nimeä ajo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></button>${x.group ? `<button class="gr" data-mpr="${i}" aria-label="Yhteisajon tulokset">${I.group}</button>` : ''}${x.track?.filter(p => p.length > 3).length > 3 ? `<button class="gr" data-rpl="${i}" aria-label="Uusinta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>` : ''}${x.track?.some(p => p.length > 3) ? `<button class="gr" data-g="${i}" aria-label="Nopeusgraafi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg></button>` : ''}<button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Aja omaa haamua vastaan</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
   }).join('') : '<div class="empty">Ei vielä ajoja. Aja johonkin ja tallenna tulos, niin voit myöhemmin ajaa saman reitin omaa ghostiasi vastaan.</div>';
@@ -2102,7 +2228,7 @@ function topCarSvg(model, color) {
     <rect x="${x + 1.5}" y="${y + .6}" width="4" height="2" rx="1" fill="#fff6c8"/><rect x="${-x - 5.5}" y="${y + .6}" width="4" height="2" rx="1" fill="#fff6c8"/>
     <rect x="${x + 1.5}" y="${-y - 2.4}" width="4" height="1.8" rx=".9" fill="#ff3b3b"/><rect x="${-x - 5.5}" y="${-y - 2.4}" width="4" height="1.8" rx=".9" fill="#ff3b3b"/></svg>`;
 }
-function setPuck() { puckEl.innerHTML = topCarSvg(myCar().model, myCar().color); }
+function setPuck() { puckEl.innerHTML = topCarSvg(myCar().model, myCar().color); updateAvatar(); }
 
 // ----- Kaistaopastus (OSRM:n kaistatieto OpenStreetMapista) -----
 const LANE_A = { 'straight': 0, 'slight right': 40, 'right': 90, 'sharp right': 135, 'slight left': -40, 'left': -90, 'sharp left': -135, 'none': 0, 'merge to left': -25, 'merge to right': 25 };
@@ -2186,9 +2312,9 @@ const ACH = [
   ['legal', '😇', 'Lainkuuliainen', 'Ajo (väh. 5 km) ilman ylinopeutta', c => [C(c.h, x => x.lim && x.over <= 5 && x.dist >= 5000), 1]],
   ['legal10', '👼', 'Pyhimys', '10 ajoa ilman ylinopeutta', c => [C(c.h, x => x.lim && x.over <= 5 && x.dist >= 5000), 10]],
   ['legal50', '🕊️', 'Esimerkillinen kuski', '50 ajoa ilman ylinopeutta', c => [C(c.h, x => x.lim && x.over <= 5 && x.dist >= 5000), 50]],
-  ['early', '⏰', 'Ennen arviota', 'Saavu perille ennen alkuperäistä arviota', c => [C(c.h, x => x.actual < x.planned), 1]],
-  ['exact', '🎯', 'Täsmälleen ajallaan', 'Saavu alle 30 s päässä arviosta', c => [C(c.h, x => Math.abs(x.actual - x.planned) < 30), 1]],
-  ['exact5', '🕰️', 'Kellontarkka', 'Saavu 5 kertaa alle 30 s päässä arviosta', c => [C(c.h, x => Math.abs(x.actual - x.planned) < 30), 5]],
+  ['early', '⏰', 'Ennen arviota', 'Saavu perille ennen alkuperäistä arviota', c => [C(c.h, x => !x.partial && x.actual < x.planned), 1]],
+  ['exact', '🎯', 'Täsmälleen ajallaan', 'Saavu alle 30 s päässä arviosta', c => [C(c.h, x => !x.partial && Math.abs(x.actual - x.planned) < 30), 1]],
+  ['exact5', '🕰️', 'Kellontarkka', 'Saavu 5 kertaa alle 30 s päässä arviosta', c => [C(c.h, x => !x.partial && Math.abs(x.actual - x.planned) < 30), 5]],
   ['ghost1', '👻', 'Haamujahti', 'Voita haamusi', c => [C(c.h, x => x.ghostWin), 1]],
   ['ghost10', '🎃', 'Haamujen kauhu', 'Voita haamu 10 kertaa', c => [C(c.h, x => x.ghostWin), 10]],
   ['grp1', '👥', 'Porukassa', 'Aja ensimmäinen yhteisajo', c => [C(c.h, x => x.group), 1]],
@@ -2225,7 +2351,7 @@ function checkAch(res) {
   const got = LSget(ACHK, {}), h = loadHist(); if (res && !h.some(x => x.id === res.id)) h.unshift(res);
   const ctx = { h, c: LSget(CNT, {}) }, fresh = [];
   ACH.forEach(([id, , n]) => { if (got[id]) return; const a = ACH.find(z => z[0] === id); let p; try { p = a[4](ctx); } catch { return; } if (p[0] >= p[1]) { got[id] = Date.now(); fresh.push(a); } });
-  if (fresh.length) { LSset(ACHK, got); toast(`🏆 Saavutus: ${fresh.map(a => a[2]).join(', ')}`, 4000); }
+  if (fresh.length) { LSset(ACHK, got); toast(`Saavutus: ${fresh.map(a => a[2]).join(', ')}`, 4000); }
   return fresh;
 }
 function openAch() {
@@ -2266,7 +2392,7 @@ function segTick(t) {
     if (st.k >= n - 2 && dist(p, s.pts[n - 1]) < 35) { st.done = true; segDone(s, t - st.t0); }
   }
   const act = segs.find(s => S[s.id] && !S[s.id].done && S[s.id].k >= 1), chip = $('segChip');
-  if (act) { const b = segBest(act); chip.hidden = false; chip.innerHTML = `🏁 <b>${esc(act.name)}</b> <span class="num">${fmtDur(t - S[act.id].t0)}</span>${b != null ? `<small class="num">ennätys ${fmtDur(b)}</small>` : ''}`; }
+  if (act) { const b = segBest(act); chip.hidden = false; chip.innerHTML = `${IC.flag} <b>${esc(act.name)}</b> <span class="num">${fmtDur(t - S[act.id].t0)}</span>${b != null ? `<small class="num">ennätys ${fmtDur(b)}</small>` : ''}`; }
   else chip.hidden = true;
 }
 const spokenTime = s => { s = Math.round(s); const m = Math.floor(s / 60), x = s % 60; return (m ? m + (m === 1 ? ' minuutti ' : ' minuuttia ') : '') + x + ' sekuntia'; };
@@ -2277,7 +2403,7 @@ function segDone(s, time) {
   const rec = prev == null || time < prev;
   (nav.segRes = nav.segRes || []).push({ name: x.name, t: time, prev, rec });
   bump('segRun'); if (prev != null && time < prev) bump('segRec');
-  toast(`🏁 ${x.name}: ${fmtDur(time)}${prev == null ? '' : rec ? ` · uusi ennätys (−${fmtDur(prev - time)})` : ` · ennätys ${fmtDur(prev)}`}`, 5000);
+  toast(`${x.name}: ${fmtDur(time)}${prev == null ? '' : rec ? ` · uusi ennätys (−${fmtDur(prev - time)})` : ` · ennätys ${fmtDur(prev)}`}`, 5000);
   say(`Segmentti ${x.name}, ${spokenTime(time)}${prev != null && rec ? ', uusi ennätys' : ''}.`);
   publishSeg(x);
 }
@@ -2314,20 +2440,20 @@ function openSegs() {
   const segs = loadSegs();
   $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Segmentit<button data-a="back">Takaisin</button></div>
     <div class="info">Segmentti on tienpätkä, jolla aikasi mitataan automaattisesti aina, kun ajat sen läpi. Luo segmentti historiasta: avaa ajon nopeusgraafi ja valitse "Luo segmentti". Jaa linkki kavereille, niin näette yhteisen tulostaulun.</div>
-    ${segs.length ? segs.map(s => { const b = segBest(s); return `<button class="mi" data-sg="${esc(s.id)}"><span style="font-size:22px">🏁</span><div style="flex:1;min-width:0">${esc(s.name)}<div class="zl">${fmtDist(s.len || lineLen(s.pts))} · ${b != null ? `ennätys ${fmtDur(b)} · ${s.runs.length} ajoa` : 'ei vielä aikaa'}</div></div></button>`; }).join('') : '<div class="empty" style="padding:20px">Ei vielä segmenttejä.</div>'}`;
+    ${segs.length ? segs.map(s => { const b = segBest(s); return `<button class="mi" data-sg="${esc(s.id)}">${IC.flag}<div style="flex:1;min-width:0">${esc(s.name)}<div class="zl">${fmtDist(s.len || lineLen(s.pts))} · ${b != null ? `ennätys ${fmtDur(b)} · ${s.runs.length} ajoa` : 'ei vielä aikaa'}</div></div></button>`; }).join('') : '<div class="empty" style="padding:20px">Ei vielä segmenttejä.</div>'}`;
   showSheet();
   $('sheet').querySelectorAll('[data-sg]').forEach(b => b.onclick = e => { e.stopPropagation(); openSeg(b.dataset.sg); });
 }
 function openSeg(id) {
   const s = loadSegs().find(x => x.id === id); if (!s) return openSegs();
   const b = segBest(s), runs = [...(s.runs || [])].sort((a, c) => a.t - c.t).slice(0, 5);
-  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">🏁 ${esc(s.name)}<button data-a="segs">Takaisin</button></div>
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">${esc(s.name)}<button data-a="segs">Takaisin</button></div>
     <div class="info">${fmtDist(s.len || lineLen(s.pts))} · ${b != null ? `oma ennätys ${fmtDur(b)} · ${s.runs.length} ajoa` : 'et ole vielä ajanut tätä'}</div>
     <div class="mpsec">Tulostaulu</div><div class="mprank" id="sgBoard"><div class="info">Haetaan kavereiden aikoja…</div></div>
     ${runs.length ? `<div class="mpsec">Omat parhaat</div><div class="mprank">${runs.map((r, k) => `<div class="rrow"><b class="pos">${k + 1}</b><div class="nm">${new Date(r.date).toLocaleDateString('fi-FI')} ${fmtClock(new Date(r.date))}</div><div class="tm"><b class="num">${fmtDur(r.t)}</b></div></div>`).join('')}</div>` : ''}
-    <button class="mi" id="sgShare">📤<div>Jaa kavereille<div class="zl">Linkillä kaveri saa saman segmentin ja tulostaulun</div></div></button>
-    <button class="mi" id="sgMap">🗺️<div>Näytä kartalla</div></button>
-    ${nav ? '' : '<button class="mi" id="sgGo">🚗<div>Aja segmentin alkuun</div></button>'}
+    <button class="mi" id="sgShare">${IC.share}<div>Jaa kavereille<div class="zl">Linkillä kaveri saa saman segmentin ja tulostaulun</div></div></button>
+    <button class="mi" id="sgMap">${IC.map}<div>Näytä kartalla</div></button>
+    ${nav ? '' : `<button class="mi" id="sgGo">${IC.car}<div>Aja segmentin alkuun</div></button>`}
     <button class="mi danger" id="sgDel">${I.stop}<span>Poista segmentti</span></button>`;
   showSheet();
   $('sgShare').onclick = async e => { e.stopPropagation(); const url = segLink(s); bump('share'); try { if (navigator.share) await navigator.share({ title: 'Segmentti: ' + s.name, text: `Aja segmentti ${s.name} Kartta Ukossa ja yritä voittaa aikani!`, url }); else { await navigator.clipboard.writeText(url); toast('Linkki kopioitu leikepöydälle.'); } } catch {} };
@@ -2373,30 +2499,58 @@ function openSegCreate(rec) {
 
 // ----- Lähin polttoaineasema -----
 const fuelIc = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h7A1.5 1.5 0 0 1 14 3.5V20h1v2H3v-2h1zM6 4v6h6V4z"/><path d="M15 6.5 16.4 5l3.1 3.1c.3.3.5.7.5 1.1V17a2.5 2.5 0 0 1-5 0v-3h-1v-2h2a1 1 0 0 1 1 1v4a.5.5 0 0 0 1 0v-5.5a2 2 0 0 1-1.6-2V8.1z"/></svg>';
+// Overpass-haku varapalvelimilla (pääpalvelin on usein ruuhkainen)
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function overpass(q, ms = 12000) {
+  let last = null;
+  for (const u of OVERPASS) {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), ms);
+    try { const r = await fetch(u + '?data=' + encodeURIComponent(q), { signal: ac.signal }); clearTimeout(to); if (!r.ok) { last = new Error('palvelu vastasi ' + r.status); continue; } return await r.json(); }
+    catch (e) { clearTimeout(to); last = e.name === 'AbortError' ? new Error('palvelu ei vastannut ajoissa') : e; }
+  }
+  throw last || new Error('ei yhteyttä');
+}
+const FUEL_BRANDS = [['ABC', /\babc\b/i, '#e2001a'], ['St1', /\bst\s?1\b/i, '#ffd400']];
+const fuelBrand = t => { const s = [t.brand, t.name, t.operator].filter(Boolean).join(' '); return FUEL_BRANDS.find(b => b[1].test(s)) || null; };
+let fuelCache = null; // { pos, t, list }
+async function fuelList(onStep) {
+  let list = [];
+    if (fuelCache && dist(fuelCache.pos, me.pos) < 1500 && Date.now() - fuelCache.t < 20 * 60000) list = fuelCache.list;
+    else {
+      const [lo, la] = me.pos;
+      for (const R of [25000, 80000]) {
+        const a = `(around:${R},${la.toFixed(4)},${lo.toFixed(4)})`;
+        const q = `[out:json][timeout:25];(nwr["amenity"="fuel"]["brand"~"^(ABC|St1|St 1)$",i]${a};nwr["amenity"="fuel"]["name"~"^(ABC|St1|St 1)",i]${a};);out center 80;`;
+        onStep?.(R);
+        const j = await overpass(q);
+        const seen = new Set();
+        list = (j.elements || []).map(el => { const lon = el.lon ?? el.center?.lon, lat = el.lat ?? el.center?.lat; if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null; const t = el.tags || {}, br = fuelBrand(t); if (!br) return null; return { pos: [lon, lat], brand: br[0], col: br[2], name: cleanName(t.name || br[0]).slice(0, 40), city: t['addr:city'] || '', d: dist(me.pos, [lon, lat]) }; }).filter(x => x && !seen.has(x.pos.join()) && seen.add(x.pos.join()));
+        if (list.length) break;
+      }
+      fuelCache = { pos: me.pos, t: Date.now(), list };
+    }
+  return list;
+}
+function fuelBest(list) {
+  const hd = nav ? (nav.hd ?? heading()) : null;
+  list.forEach(x => { x.d = dist(me.pos, x.pos); x.ahead = hd == null || Math.abs(angDiff(hd, bearing(me.pos, x.pos))) <= 100; x.score = x.d * (x.ahead ? 1 : 2.5); });
+  list.sort((a, b) => a.score - b.score);
+  return FUEL_BRANDS.map(b => list.find(x => x.brand === b[0])).filter(Boolean).sort((a, b) => a.score - b.score);
+}
 async function nearestFuel() {
   if (!me) { toast('Odotetaan sijaintia…'); return; }
   bump('fuel');
-  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Lähin polttoaineasema<button data-a="close">Sulje</button></div><div class="info" id="fuInfo">Haetaan asemia lähistöltä…</div><div id="fuList" style="display:grid;gap:8px"></div>`;
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Lähin ABC tai St1<button data-a="close">Sulje</button></div><div class="info" id="fuInfo">Haetaan asemia…</div><div id="fuList" style="display:grid;gap:8px"></div>`;
   showSheet();
   let list = [];
-  try {
-    for (const R of [8000, 30000]) {
-      const [lo, la] = me.pos, q = `[out:json][timeout:20];(node["amenity"="fuel"](around:${R},${la.toFixed(5)},${lo.toFixed(5)});way["amenity"="fuel"](around:${R},${la.toFixed(5)},${lo.toFixed(5)}););out center 60;`;
-      const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
-      if (!r.ok) throw new Error('palvelu vastasi ' + r.status);
-      const j = await r.json();
-      list = (j.elements || []).map(el => { const lon = el.lon ?? el.center?.lon, lat = el.lat ?? el.center?.lat; if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null; const t = el.tags || {}; return { pos: [lon, lat], name: cleanName(t.name || t.brand || 'Polttoaineasema').slice(0, 40), brand: t.brand && t.brand !== t.name ? cleanName(t.brand) : '', d: dist(me.pos, [lon, lat]) }; }).filter(Boolean);
-      if (list.length) break;
-    }
-  } catch (e) { if ($('fuInfo')) $('fuInfo').textContent = 'Asemia ei saatu haettua: ' + e.message; return; }
+  try { list = await fuelList(R => { if ($('fuInfo')) $('fuInfo').textContent = R > 25000 ? 'Laajennetaan hakua…' : 'Haetaan asemia…'; }); }
+  catch (e) { if ($('fuInfo')) $('fuInfo').innerHTML = `Asemia ei saatu haettua (${esc(e.message)}). <button class="smallb" id="fuRetry">Yritä uudelleen</button>`; const rb = $('fuRetry'); if (rb) rb.onclick = ev => { ev.stopPropagation(); nearestFuel(); }; return; }
   if (!$('fuList')) return;
-  if (!list.length) { $('fuInfo').textContent = 'Lähistöltä ei löytynyt polttoaineasemia.'; return; }
-  const hd = nav ? (nav.hd ?? heading()) : null;
-  list.forEach(x => { x.ahead = hd == null || Math.abs(angDiff(hd, bearing(me.pos, x.pos))) <= 100; x.score = x.d * (x.ahead ? 1 : 2.5); });
-  list.sort((a, b) => a.score - b.score); list = list.slice(0, 4);
-  $('fuInfo').textContent = nav ? 'Valitse asema, niin se lisätään reitille pysähdykseksi. Edessä olevat asemat ovat ensin.' : 'Valitse asema, niin reitti lasketaan sinne.';
-  $('fuList').innerHTML = list.map((x, i) => `<button class="mi" data-fi="${i}">${fuelIc}<div style="flex:1;min-width:0">${esc(x.name)}<div class="zl">${fmtDist(x.d)} linnuntietä${x.brand ? ' · ' + esc(x.brand) : ''}${nav && !x.ahead ? ' · takana' : ''}</div></div><span class="v">${nav ? 'Pysähdy' : 'Aja'}</span></button>`).join('');
-  $('fuList').querySelectorAll('[data-fi]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = list[+b.dataset.fi]; closeMenu(); if (nav && dest) setVia(x); else planTo({ name: x.name, sub: 'Polttoaineasema', pos: x.pos }); });
+  if (!list.length) { $('fuInfo').textContent = '80 km säteellä ei löytynyt ABC- tai St1-asemaa.'; return; }
+  const best = fuelBest(list);
+  $('fuInfo').textContent = nav ? 'Lähempi asema lisätään reitille pysähdykseksi yhdellä napautuksella.' : 'Napauta asemaa, niin reitti lasketaan sinne.';
+  $('fuList').innerHTML = best.map((x, i) => `<button class="mi${i ? '' : ' fu1'}" data-fi="${i}"><span class="fub" style="background:${x.col};color:${x.brand === 'St1' ? '#111' : '#fff'}">${x.brand}</span><div style="flex:1;min-width:0">${esc(x.name)}<div class="zl">${fmtDist(x.d)} linnuntietä${x.city ? ' · ' + esc(x.city) : ''}${nav && !x.ahead ? ' · takana' : ''}</div></div><span class="v">${nav ? 'Pysähdy' : 'Aja'}</span></button>`).join('');
+  $('fuList').querySelectorAll('[data-fi]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = best[+b.dataset.fi]; closeMenu(); if (nav && dest) setVia(x); else planTo({ name: x.name, sub: x.brand + '-asema', pos: x.pos }); });
 }
 async function setVia(st) {
   nav.vias = [{ name: st.name, pos: st.pos, fuel: true }, ...(nav.vias || [])];
@@ -2715,10 +2869,10 @@ async function shareImage(res, extra) {
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   try { await document.fonts?.ready; } catch {}
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a0f1f'); bg.addColorStop(1, '#1a0b33'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const F = (w, s, f = 'Barlow') => `${w} ${s}px ${f}, system-ui, sans-serif`;
+  const F = (w, s, f = '-apple-system, "SF Pro Text"') => `${w} ${s}px ${f}, system-ui, sans-serif`;
   g.fillStyle = '#35d6ff'; g.font = F(800, 34); g.fillText('KARTTA UKKO', 70, 100);
   g.fillStyle = '#9aa7b2'; g.font = F(700, 30); g.textAlign = 'right'; g.fillText(new Date(res.date).toLocaleDateString('fi-FI') + ' ' + fmtClock(new Date(res.date)), W - 70, 100); g.textAlign = 'left';
-  g.fillStyle = '#fff'; g.font = F(800, 76, '"Barlow Condensed"'); const title = String(res.title || res.name).slice(0, 34); g.fillText(title, 70, 190);
+  g.fillStyle = '#fff'; g.font = F(800, 76, '-apple-system, "SF Pro Display"'); const title = String(res.title || res.name).slice(0, 34); g.fillText(title, 70, 190);
   // reitti
   const tr = (res.track || []).filter(p => p.length > 2); const box = { x: 70, y: 230, w: W - 140, h: 470 };
   g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.roundRect?.(box.x, box.y, box.w, box.h, 28) ?? g.rect(box.x, box.y, box.w, box.h); g.fill();
@@ -2733,7 +2887,7 @@ async function shareImage(res, extra) {
     g.fillStyle = '#fff'; g.beginPath(); g.arc(...s0, 14, 0, 7); g.fill(); g.fillStyle = '#2bd47d'; g.beginPath(); g.arc(...s1, 18, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
   }
   // isot luvut
-  const tile = (x, y, w, lab, val, col = '#fff') => { g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.roundRect?.(x, y, w, 150, 24) ?? g.rect(x, y, w, 150); g.fill(); g.fillStyle = '#9aa7b2'; g.font = F(700, 28); g.fillText(lab, x + 28, y + 48); g.fillStyle = col; g.font = F(800, 64, '"Barlow Condensed"'); g.fillText(val, x + 28, y + 120); };
+  const tile = (x, y, w, lab, val, col = '#fff') => { g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.roundRect?.(x, y, w, 150, 24) ?? g.rect(x, y, w, 150); g.fill(); g.fillStyle = '#9aa7b2'; g.font = F(700, 28); g.fillText(lab, x + 28, y + 48); g.fillStyle = col; g.font = F(800, 64, '-apple-system, "SF Pro Display"'); g.fillText(val, x + 28, y + 120); };
   const cw = (W - 140 - 40) / 3;
   tile(70, 730, cw, 'Ajoaika', fmtDur(res.actual)); tile(70 + cw + 20, 730, cw, 'Matka', fmtDist(res.dist)); tile(70 + 2 * (cw + 20), 730, cw, extra?.rank ? 'Sijoitus' : 'Pisteet', extra?.rank || String(res.score), '#ffd21f');
   const early = res.actual <= res.planned;
