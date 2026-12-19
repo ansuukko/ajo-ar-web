@@ -66,12 +66,13 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 .ghostTag{display:inline-flex;gap:6px;align-items:center;background:#3b2266;color:#e7d6ff;padding:4px 10px;border-radius:12px;font-weight:700;font-size:14px;justify-self:start}
 
 /* Ajo */
+#banner,.tile,#ghostChip{background:rgba(70,74,80,.55)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
 #banner{position:absolute;z-index:5;left:10px;right:10px;top:calc(10px + var(--sat));border-radius:22px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.45);color:#fff;max-width:560px}
-#bMain{display:flex;align-items:center;gap:14px;padding:12px 16px;background:linear-gradient(#0e7a52,#075a3c)}
+#bMain{display:flex;align-items:center;gap:14px;padding:12px 16px;background:transparent}
 #bIcon{flex:none;width:58px;height:58px}
 #bDist{font:800 44px/1 "Barlow Condensed",sans-serif}
 #bText{font-weight:700;font-size:17px;line-height:1.2}
-#bThen{display:flex;align-items:center;gap:8px;padding:7px 16px;background:#064631;font-weight:700;font-size:15px}
+#bThen{display:flex;align-items:center;gap:8px;padding:7px 16px;background:rgba(255,255,255,.08);border-top:1px solid rgba(255,255,255,.12);font-weight:700;font-size:15px}
 #bThen svg{width:20px;height:20px;flex:none}
 #ghostChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:800;font-size:15px;color:#fff;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #banner.then ~ #ghostChip{top:calc(160px + var(--sat))}
@@ -79,19 +80,17 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 .tile{background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;min-height:64px;display:flex;align-items:center;justify-content:center}
 #spd{flex:none;width:78px;flex-direction:column;line-height:1}
 #spd b{font:800 34px/1 "Barlow Condensed",sans-serif}
-#spd small{font-size:12px;color:var(--mut);font-weight:700}
+#spd small{font-size:12px;color:rgba(255,255,255,.85);font-weight:700}
 #eta{flex:1;justify-content:flex-start;padding:0 14px;flex-direction:column;align-items:flex-start;line-height:1.15}
-#eta b{font:800 26px/1 "Barlow Condensed",sans-serif;color:var(--gr)}
-#eta small{color:var(--mut);font-size:14px;font-weight:600}
+#eta b{font:800 26px/1 "Barlow Condensed",sans-serif;color:#fff}
+#eta small{color:rgba(255,255,255,.85);font-size:14px;font-weight:600}
 .ib{flex:none;width:56px}
 .ib svg{width:24px;height:24px}
 #menuB{flex:none;width:48px}
 #menuB svg{width:26px;height:26px}
 #eta .er{display:flex;align-items:baseline;gap:8px}
 #dlt{font:800 18px/1 "Barlow Condensed",sans-serif;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12)}
-#dlt.early{color:#2bd47d}#dlt.late{color:#ff9d3b}
-#bMain.curve{background:linear-gradient(#d9820c,#a35a00)}
-#banner.then #bThen.curve{background:#7a4400}
+#dlt{color:#fff}
 /* Valikko */
 #menu{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 #menu[hidden]{display:none}
@@ -106,6 +105,15 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 .mi .sw.on{background:#2bd47d}.mi .sw.on::after{left:21px}
 .mi.danger{background:rgba(220,40,55,.85)}
 .mi.okb{background:#0e7a52}
+#sheet .mh{display:flex;align-items:center;justify-content:space-between;font:800 24px/1 "Barlow Condensed",sans-serif;padding:2px 2px 4px}
+#sheet .mh button{font:700 15px/1 Barlow,sans-serif;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.1)}
+.chart{width:100%;height:auto;display:block;background:rgba(255,255,255,.05);border-radius:14px}
+.chart text{font:700 10px Barlow,sans-serif;fill:#8a96a1}
+.cleg{display:flex;gap:14px;justify-content:center;color:var(--mut);font-weight:700;font-size:13px}
+.cleg i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.zl{color:var(--mut);font-size:13px;font-weight:700;margin-top:2px}
+.zb{margin-left:auto;display:flex;gap:8px}
+.zb button{width:48px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);font:800 26px/1 Barlow,sans-serif;color:#fff}
 #ver2{color:rgba(255,255,255,.35);font-size:11px;text-align:center}
 /* Overlayt */
 .ov{position:absolute;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -239,6 +247,8 @@ let nav = null;           // ajon tila
 let mode = 'd3';
 let voiceOn = localStorage.getItem('ajoar-voice') !== '0';
 let follow = true;
+let zoomOff = +localStorage.getItem('ajoar-zoom') || 0;
+const zoomLabel = () => zoomOff === 0 ? 'automaattinen' : (zoomOff > 0 ? 'lähempänä +' : 'kauempana ') + String(zoomOff).replace('.', ',');
 
 // ================= Kartta =================
 if (!window.maplibregl) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:auto 12px 90px;z-index:50;padding:14px;border-radius:14px;background:#2a1418;color:#ffd0d6;font-weight:700">Karttakirjasto ei latautunut. Tarkista nettiyhteys ja päivitä sivu.</div>'); }
@@ -530,7 +540,7 @@ function navUpdate() {
   // Tilastot
   if (me.acc < 40) { const d = dist(nav.lastPos, me.pos); if (d > .5 && d < 300) nav.dist += d; nav.lastPos = me.pos; }
   if (me.speed < 70 && me.acc < 30) nav.vmax = Math.max(nav.vmax, me.speed);
-  if (t - nav.lastRec >= 1) { nav.track.push([+t.toFixed(1), +me.pos[0].toFixed(6), +me.pos[1].toFixed(6)]); nav.lastRec = t; }
+  if (t - nav.lastRec >= 1) { nav.track.push([+t.toFixed(1), +me.pos[0].toFixed(6), +me.pos[1].toFixed(6), +(me.speed < 70 ? me.speed : 0).toFixed(1)]); nav.lastRec = t; }
   // Näytettävä sijainti liukuu uuteen pisteeseen
   nav.dispFrom = nav.disp.slice(); nav.dispTo = me.pos; nav.dispT = performance.now();
   // Reitillä eteneminen
@@ -587,7 +597,7 @@ function frame(now) {
   if (useCompass) brgT = compass;
   nav.hd = nav.hd == null ? brgT : (nav.hd + angDiff(nav.hd, brgT) * Math.min(1, dt * (useCompass ? 10 : 4)) + 360) % 360;
   nav.lastSrc = useCompass;
-  const d3 = mode === 'd3', zT = d3 ? clamp(16.9 - f.v * .03, 15.7, 16.9) : clamp(15.3 - f.v * .025, 14, 15.3);
+  const d3 = mode === 'd3', zT = Math.min(18.2, (d3 ? clamp(16.9 - f.v * .03, 15.7, 16.9) : clamp(15.3 - f.v * .025, 14, 15.3)) + zoomOff);
   nav.z = nav.z == null ? zT : nav.z + (zT - nav.z) * Math.min(1, dt * .8);
   const H = map.getContainer().clientHeight;
   map.jumpTo({ center: pos, bearing: nav.hd, pitch: d3 ? 66 : 0, zoom: nav.z, padding: { top: H * (d3 ? .5 : .3), bottom: 0, left: 0, right: 0 } });
@@ -705,7 +715,6 @@ function updateHud() {
     lastKey = key;
     $('bIcon').innerHTML = iconFor(nav.next);
     $('bText').textContent = nav.next ? nav.next.text : '';
-    $('bMain').classList.toggle('curve', nav.next?.type === 'curve');
     $('bThen').hidden = !nav.then; $('banner').classList.toggle('then', !!nav.then);
     if (nav.then) $('bThen').innerHTML = `Sitten <svg viewBox="-50 -50 100 100">${iconFor(nav.then)}</svg> ${esc(nav.then.text)}`;
   }
@@ -719,7 +728,6 @@ function updateHud() {
   if (nav.ghost && nav.ghostDelta != null) {
     const dl = nav.ghostDelta, behind = dl > 0; gc.hidden = false;
     gc.textContent = Math.abs(dl) < 1 ? 'Tasoissa ghostin kanssa' : behind ? `Ghost ${fmtDur(dl)} edellä` : `Olet ${fmtDur(dl)} edellä`;
-    gc.style.background = behind ? 'rgba(220,40,60,.9)' : 'rgba(30,170,100,.92)';
   } else gc.hidden = true;
 }
 const modeIcons = {
@@ -770,6 +778,7 @@ function finish(manual) {
       <div class="st"><small>Matka</small><b class="num">${fmtDist(distance)}</b></div>
     </div>
     ${ghostHtml}
+    <div style="text-align:left;display:grid;gap:6px"><small style="color:var(--mut);font-weight:800;letter-spacing:.1em">NOPEUS MATKAN AIKANA</small>${speedChart(res.track, nav.ghost?.track)}</div>
     <button class="big prim" id="saveB">Tallenna historiaan</button>
     <button class="big sec" id="doneB">Valmis</button>
   </div>`;
@@ -781,6 +790,42 @@ function finish(manual) {
   $('saveB').onclick = () => { saveHist([res, ...loadHist()].slice(0, 100)); $('saveB').textContent = 'Tallennettu historiaan'; $('saveB').disabled = true; };
   $('doneB').onclick = stopNav;
 }
+// ================= Nopeusgraafi =================
+function speedChart(track, ghost) {
+  const W = 340, H = 196, L = 34, R = 10, T = 22, B = 26, pw = W - L - R, ph = H - T - B;
+  const ser = tr => { const a = (tr || []).filter(p => p.length > 3).map(p => [p[0], p[3] * 3.6]); return a.map((p, i) => { const w = a.slice(Math.max(0, i - 2), i + 3); return [p[0], w.reduce((s, q) => s + q[1], 0) / w.length]; }); };
+  const me = ser(track), gh = ser(ghost);
+  if (me.length < 2) return '<div class="info" style="text-align:center;padding:30px 0">Graafi piirtyy, kun ajoa on kertynyt muutama sekunti.</div>';
+  const tMax = Math.max(60, me[me.length - 1][0], gh.length ? Math.min(gh[gh.length - 1][0], me[me.length - 1][0] * 1.5) : 0);
+  const vTop = Math.max(...me.map(p => p[1]), ...gh.map(p => p[1]), 30), vs = vTop > 100 ? 40 : vTop > 50 ? 20 : 10, vMax = Math.ceil(vTop / vs) * vs;
+  const X = t => L + t / tMax * pw, Y = v => T + ph - v / vMax * ph;
+  const ts = [30, 60, 120, 300, 600, 900, 1800, 3600].find(s => tMax / s <= 6) || 7200;
+  let g = '';
+  for (let v = 0; v <= vMax; v += vs) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,${v ? .08 : .25})"/><text x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${v}</text>`;
+  for (let t = 0; t <= tMax - ts * .4; t += ts) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${ts < 60 ? (t / 60).toFixed(1).replace('.', ',') : Math.round(t / 60)}</text>`;
+  const path = a => a.filter(p => p[0] <= tMax).map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
+  const line = path(me), last = me[me.length - 1];
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35d6ff" stop-opacity=".45"/><stop offset="1" stop-color="#35d6ff" stop-opacity="0"/></linearGradient></defs>${g}
+    <text x="${L - 6}" y="${T - 10}" text-anchor="end">km/h</text><text x="${W - R}" y="${H - 8}" text-anchor="end">min</text>
+    ${gh.length > 1 ? `<path d="${path(gh)}" fill="none" stroke="#b277ff" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
+    <path d="${line}L${X(last[0]).toFixed(1)} ${Y(0)}L${X(me[0][0]).toFixed(1)} ${Y(0)}Z" fill="url(#cg)"/>
+    <path d="${line}" fill="none" stroke="#35d6ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="#fff"/></svg>
+    <div class="cleg"><span><i style="background:#35d6ff"></i>Sinä</span>${gh.length > 1 ? '<span><i style="background:#b277ff"></i>Ghost</span>' : ''}</div>`;
+}
+let statsTimer = null;
+function showStats() {
+  clearInterval(statsTimer);
+  $('sheet').innerHTML = '<div class="grab"></div><div class="mh">Matkatiedot<button data-a="back">Takaisin</button></div><div id="stBody" style="display:grid;gap:8px"></div>';
+  const draw = () => {
+    const el = $('stBody');
+    if ($('menu').hidden || !nav || !el) { clearInterval(statsTimer); return; }
+    const t = (Date.now() - nav.start) / 1000;
+    el.innerHTML = `${speedChart(nav.track, nav.ghost?.track)}
+      <div class="info" style="text-align:center">Ajoaika ${fmtDur(t)} · ${fmtDist(nav.dist)} · ⌀ ${kmh(nav.dist / Math.max(1, t))} km/h · max ${kmh(nav.vmax)} km/h</div>`;
+  };
+  draw(); statsTimer = setInterval(draw, 2000);
+}
 // ================= Kolmen pisteen valikko =================
 const I = {
   vol: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
@@ -788,6 +833,8 @@ const I = {
   cmp: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="#ff5a5a" stroke="none"/></svg>',
   hist: '<svg viewBox="0 0 24 24" fill="#ffd21f"><path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Z"/></svg>',
   stop: '<svg viewBox="0 0 24 24" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="#35d6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg>',
+  zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5M8 10.5h5M10.5 8v5"/></svg>',
   flag: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M5 22V3h2v1h12l-2.5 4.5L19 13H7v9z"/></svg>',
 };
 function openMenu() {
@@ -796,7 +843,9 @@ function openMenu() {
     const remS = route.duration * nav.remaining / Math.max(1, route.total);
     it.push(`<div class="info">Matkaa jäljellä ${fmtDist(nav.remaining)} · noin ${fmtMin(remS)}${route.curves ? ` · ${route.curves} tiukkaa mutkaa reitillä` : ''}</div>`);
   }
+  if (nav) it.push(`<button class="mi" data-a="stats">${I.chart}Matkatiedot<span class="v">nopeus ajan funktiona</span></button>`);
   it.push(`<button class="mi" data-a="voice">${I.vol}Ääniopastus<span class="sw${voiceOn ? ' on' : ''}"></span></button>`);
+  it.push(`<div class="mi">${I.zoom}<div>Kartan zoom${nav ? `<div class="zl" id="zv">${zoomLabel()}</div>` : ''}</div><span class="zb"><button data-a="zout" aria-label="Loitonna">−</button><button data-a="zin" aria-label="Lähennä">+</button></span></div>`);
   it.push(`<button class="mi" data-a="mode">${mode === 'd3' ? I.top : I.d3}${mode === 'd3' ? 'Näytä kartta ylhäältä' : 'Näytä 3D-näkymä'}</button>`);
   it.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}</span></button>`);
   if (!nav) it.push(`<button class="mi" data-a="hist">${I.hist}Historia</button>`);
@@ -804,7 +853,7 @@ function openMenu() {
     const near = nav.remaining != null && nav.remaining < 400;
     it.push(near ? `<button class="mi okb" data-a="finish">${I.flag}Olen perillä, näytä tulos</button>` : `<button class="mi danger" data-a="stop">${I.stop}Lopeta ajo</button>`);
   }
-  it.push('<div id="ver2">v5 · valikko ja tiukat mutkat</div>');
+  it.push('<div id="ver2">v6 · graafi ja zoom</div>');
   $('sheet').innerHTML = '<div class="grab"></div>' + it.join('');
   $('menu').hidden = false;
 }
@@ -822,6 +871,13 @@ $('sheet').onclick = async e => {
     await askMotion(); b.querySelector('.v').textContent = 'tarkistetaan…';
     setTimeout(() => { const ok = compassFresh(); b.querySelector('.v').textContent = ok ? 'käytössä' : 'ei käytössä (GPS-suunta)'; if (!ok) toast('Kompassilukemia ei tule. Tarkista: Asetukset → Apit → Safari → Liike ja suunta, ja lataa sivu uudelleen.', 5000); }, 1200);
   } else if (a === 'hist') { closeMenu(); openHistory(); }
+  else if (a === 'zin' || a === 'zout') {
+    const st = a === 'zin' ? .5 : -.5;
+    if (nav) { zoomOff = clamp(zoomOff + st, -3, 1.5); localStorage.setItem('ajoar-zoom', zoomOff); $('zv').textContent = zoomLabel(); }
+    else map.easeTo({ zoom: map.getZoom() + st * 2, duration: 300 });
+  }
+  else if (a === 'stats') showStats();
+  else if (a === 'back') { clearInterval(statsTimer); openMenu(); }
   else if (a === 'finish') { closeMenu(); finish(true); }
   else if (a === 'stop') {
     if (b.dataset.sure) { closeMenu(); stopNav(); }
