@@ -533,6 +533,21 @@ body.searching #dialH,body.searching .grabh{display:none}
 .pprog .pph{display:flex;justify-content:space-between;font-weight:500;color:var(--mut)}.pprog .pph b{color:#fff;font-size:20px}
 .pprog .bar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.pprog .bar i{display:block;height:100%;background:#0a84ff;border-radius:3px}
 .pprog small{color:var(--mut);font-size:12.5px}
+
+/* v22d: ajon alapalkki – tasapainoinen kolmen sarakkeen rivi */
+#hud{align-items:stretch}
+#hud .tile{min-height:60px;border-radius:20px;background:rgba(32,34,38,.72);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);border:.5px solid rgba(255,255,255,.1)}
+#menuB{width:60px}
+#eta{flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:0 18px;line-height:1.1}
+#eta .ec{display:flex;flex-direction:column;align-items:center;min-width:0}
+#eta .e1{align-items:flex-start}
+#eta b{font-size:24px;font-weight:600}
+#eta small{font-size:12.5px;font-weight:500;color:rgba(255,255,255,.6)}
+#eta .er{gap:6px;align-items:center}
+#dlt{font-size:12px;font-weight:600;padding:3px 6px;border-radius:7px}
+#dlt.early{color:#30d158;background:rgba(48,209,88,.16)}#dlt.late{color:#ff9f0a;background:rgba(255,159,10,.16)}
+#eta:has(#etaS:not([hidden])) .ecol{display:none}
+#etaS{position:static;transform:none;margin-left:auto;max-width:55%}
 </style>
 </head>
 <body>
@@ -577,7 +592,7 @@ body.searching #dialH,body.searching .grabh{display:none}
     <div id="warm" hidden><div class="wl">Valmisteluajo · aikaa ei vielä lasketa</div><button id="goNow">Aloita ajo nyt</button></div>
     <div id="hud">
       <div id="emo" hidden><button id="emoB" aria-label="Reaktiot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><circle cx="9" cy="10" r=".6" fill="#fff"/><circle cx="15" cy="10" r=".6" fill="#fff"/></svg></button><div id="emoRow" hidden><button data-e="👍">👍</button><button data-e="😡">😡</button><button data-e="🚔">🚔</button></div></div>
-      <div class="tile" id="eta"><div class="er"><b class="num" id="etaV">–</b><span class="num" id="dlt" hidden></span></div><small class="num" id="remV">–</small><div id="etaS" hidden></div></div>
+      <div class="tile" id="eta"><div class="ec e1"><div class="er"><b class="num" id="etaV">–</b><span class="num" id="dlt" hidden></span></div><small class="num" id="remV">–</small></div><div class="ec ecol"><b class="num" id="eTm">–</b><small id="eTmU">min</small></div><div class="ec ecol"><b class="num" id="eKm">–</b><small id="eKmU">km</small></div><div id="etaS" hidden></div></div>
       <button class="tile ib" id="menuB" aria-label="Valikko"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
     </div>
   </div>
@@ -1276,7 +1291,12 @@ function updateHud() {
   const orig = new Date(nav.start + nav.plannedDuration * 1000), dm = Math.round((nav.eta - orig) / 60000), dl = $('dlt');
   dl.hidden = false; dl.textContent = dm === 0 ? '±0 min' : (dm < 0 ? '−' : '+') + Math.abs(dm) + ' min';
   dl.className = 'num ' + (dm < 0 ? 'early' : dm > 0 ? 'late' : '');
-  $('remV').textContent = ($('etaS').hidden ? 'Alussa arvio ' : 'Alussa ') + fmtClock(orig);
+  $('remV').textContent = 'arvio ' + fmtClock(orig);
+  { const rem = Math.max(0, nav.remaining ?? (route.total - nav.progress)), sec = route.duration * rem / Math.max(1, route.total), mins = Math.round(sec / 60);
+    if (mins >= 60) { $('eTm').textContent = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`; $('eTmU').textContent = 'h jäljellä'; }
+    else { $('eTm').textContent = Math.max(mins, sec > 0 ? 1 : 0); $('eTmU').textContent = 'min'; }
+    if (rem < 1000) { $('eKm').textContent = Math.round(rem / 10) * 10; $('eKmU').textContent = 'm'; }
+    else { $('eKm').textContent = (rem / 1000).toFixed(rem < 10000 ? 1 : 0).replace('.', ','); $('eKmU').textContent = 'km'; } }
   const gc = $('ghostChip');
   if (nav.ghost && nav.ghostDelta != null) {
     const dl = nav.ghostDelta, behind = dl > 0;
@@ -1632,7 +1652,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v22c · pisteet ajetun matkan mukaan</div>`);
+  B.push(`<div id="ver2">v22d · uusi ajon alapalkki</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -3136,6 +3156,21 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // ----- Valikon toiminnot -----
 Object.assign(V18, { diary: () => openDiary(), share: () => { closeMenu(); startShare(); }, inst: () => openInstall() });
 if (QS.get('seuraa')) viewerMode(QS.get('seuraa'));
+
+// v22d: iOS-kotiruututilassa näkymä voi jäädä lyhyeksi (tumma kaista alareunaan) – venytetään koko näytön korkuiseksi
+function fixAppHeight() {
+  const sa = (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  const app = document.getElementById('app'); if (!app) return;
+  if (!sa) { app.style.height = ''; app.style.bottom = ''; return; }
+  const land = matchMedia('(orientation: landscape)').matches;
+  const full = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+  const h = Math.max(innerHeight, document.documentElement.clientHeight, full || 0);
+  if (h > innerHeight + 4) { app.style.bottom = 'auto'; app.style.height = h + 'px'; document.documentElement.style.height = h + 'px'; document.body.style.height = h + 'px'; }
+  else { app.style.height = ''; app.style.bottom = ''; }
+  try { map?.resize(); } catch {}
+}
+addEventListener('resize', () => setTimeout(fixAppHeight, 120)); addEventListener('orientationchange', () => setTimeout(fixAppHeight, 300));
+setTimeout(fixAppHeight, 50);
 // Kutsulinkki ?ryhma=KOODI avaa liittymisen
 if (QS.get('ryhma')) setTimeout(mpMenuSheet, 600);
 
