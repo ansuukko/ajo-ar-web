@@ -734,6 +734,7 @@ function onPos(p) {
   if ((course == null || isNaN(course) || speed < 1.5) && me && dist(me.pos, pos) > 4) course = bearing(me.pos, pos);
   if (course != null && isNaN(course)) course = null;
   me = { pos, acc: c.accuracy, speed: Math.max(0, speed || 0), course, t };
+  try { autoCalTick(c.heading != null && !isNaN(c.heading) && c.heading >= 0 ? c.heading : null, me.speed, c.accuracy); } catch {}
   if (!nav) { puck.setLngLat(pos); puck.setRotation(heading()); }
   if (!puck._map) puck.addTo(map);
   $('status').hidden = !!nav || !!route; $('status').classList.remove('err');
@@ -754,7 +755,25 @@ let compassT = 0;
 const scrAngle = () => (screen.orientation?.angle ?? window.orientation ?? 0);
 // Kompassin kalibrointi: käyttäjän asettama korjaus asteina (+ = oikealle)
 let cmpOff = +localStorage.getItem('ajoar-cmpoff') || 0;
-function setCompass(h) { compass = ((h + scrAngle() + cmpOff) % 360 + 360) % 360; compassT = performance.now(); }
+let compassRaw = null, cmpAuto = localStorage.getItem('ajoar-cmpauto') !== '0';
+function setCompass(h) { compassRaw = ((h + scrAngle()) % 360 + 360) % 360; compass = ((compassRaw + cmpOff) % 360 + 360) % 360; compassT = performance.now(); }
+// Automaattinen kalibrointi: suoralla tiellä GPS:n kulkusuunta on luotettava, joten kompassin virhe korjataan sen mukaan.
+const autoCal = { buf: [], n: 0 };
+function autoCalTick(gpsCourse, speed, acc) {
+  if (!cmpAuto) return;
+  const b = autoCal.buf, now = performance.now();
+  const ok = gpsCourse != null && !isNaN(gpsCourse) && speed > 8 && speed < 70 && acc < 25 && compassFresh() && compassRaw != null;
+  if (!ok || (b.length && (Math.abs(angDiff(b[0].c, gpsCourse)) > 4 || now - b[b.length - 1].t > 2500))) { b.length = 0; if (!ok) return; }
+  b.push({ t: now, c: gpsCourse, e: angDiff(compassRaw, gpsCourse) });
+  if (b.length < 6 || now - b[0].t < 6000) return;
+  const es = b.map(x => x.e).sort((x, y) => x - y), med = es[es.length >> 1], spread = es[es.length - 1] - es[0];
+  b.length = 0;
+  if (spread > 15) return; // kompassi heiluu (esim. auton metalli tai magneetti), ei kalibroida
+  const old = cmpOff, target = clamp(med, -90, 90);
+  cmpOff = clamp(Math.round(old + (target - old) * (autoCal.n ? .35 : .7)), -90, 90); autoCal.n++;
+  if (cmpOff !== old) { compass = ((compassRaw + cmpOff) % 360 + 360) % 360; localStorage.setItem('ajoar-cmpoff', cmpOff); }
+  if (autoCal.n === 1 && Math.abs(cmpOff - old) >= 3) toast(`Kompassi kalibroitiin automaattisesti (${cmpOff > 0 ? '+' : ''}${cmpOff}°)`, 2500);
+}
 function onOrient(e) {
   if (e.webkitCompassHeading != null && e.webkitCompassHeading >= 0) setCompass(e.webkitCompassHeading);
   else if (e.absolute && e.alpha != null) setCompass(360 - e.alpha);
@@ -1681,7 +1700,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v23 · keskeytykset eivät sotke ajoa</div>`);
+  B.push(`<div id="ver2">v23b · kompassin automaattikalibrointi</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -1780,15 +1799,20 @@ function openCompass() {
   $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Kompassi<button data-a="back">Takaisin</button></div>
     <div class="cmpbox"><div class="dial2"><div class="needle" id="cmpN"></div><b id="cmpH">–</b></div><div class="info" id="cmpS"></div></div>
     <div class="mpsec">Kalibrointi</div>
-    <div class="info">Jos kompassi näyttää esimerkiksi 15° liikaa vasemmalle, siirrä korjausta 15° oikealle.</div>
-    <div class="mi vm" style="display:grid;gap:4px;padding:10px 14px"><div>Korjaus <span class="v" id="cmpV" style="margin-left:6px">${fmt(cmpOff)}</span></div><input type="range" id="cmpSl" min="-45" max="45" step="1" value="${cmpOff}" aria-label="Kompassin korjaus"><div class="vlab"><span>45° vasemmalle</span><span>0</span><span>45° oikealle</span></div></div>
+    <div class="mi">${I.cmp}Automaattinen<div class="seg ntseg"><button id="caOn" class="${cmpAuto ? 'on' : ''}">Päällä</button><button id="caOff" class="${cmpAuto ? '' : 'on'}">Pois</button></div></div>
+    <div class="info">Automaattinen kalibrointi korjaa kompassia suorilla tienpätkillä GPS:n kulkusuunnan mukaan (yli 30 km/h). Se korjaa myös telineen vinon asennon.</div>
+    <div class="info">Käsin: jos kompassi näyttää esimerkiksi 15° liikaa vasemmalle, siirrä korjausta 15° oikealle.</div>
+    <div class="mi vm" style="display:grid;gap:4px;padding:10px 14px"><div>Korjaus <span class="v" id="cmpV" style="margin-left:6px">${fmt(cmpOff)}</span></div><input type="range" id="cmpSl" min="-90" max="90" step="1" value="${cmpOff}" aria-label="Kompassin korjaus"><div class="vlab"><span>90° vasemmalle</span><span>0</span><span>90° oikealle</span></div></div>
     <div class="prow"><button class="big sec" id="cmpM" style="flex:1">−1°</button><button class="big sec" id="cmp0" style="flex:1">Nollaa</button><button class="big sec" id="cmpP" style="flex:1">+1°</button></div>`;
   showSheet();
-  const set = v => { const old = cmpOff; cmpOff = clamp(Math.round(v), -45, 45); if (compass != null) compass = ((compass + cmpOff - old) % 360 + 360) % 360; localStorage.setItem('ajoar-cmpoff', cmpOff); $('cmpSl').value = cmpOff; $('cmpV').textContent = fmt(cmpOff); };
+  const set = v => { const old = cmpOff; cmpOff = clamp(Math.round(v), -90, 90); if (compass != null) compass = ((compass + cmpOff - old) % 360 + 360) % 360; localStorage.setItem('ajoar-cmpoff', cmpOff); $('cmpSl').value = cmpOff; $('cmpV').textContent = fmt(cmpOff); };
   $('cmpSl').oninput = () => set(+$('cmpSl').value);
   $('cmpM').onclick = e => { e.stopPropagation(); set(cmpOff - 1); };
   $('cmpP').onclick = e => { e.stopPropagation(); set(cmpOff + 1); };
   $('cmp0').onclick = e => { e.stopPropagation(); set(0); };
+  const ca = v => { cmpAuto = v; localStorage.setItem('ajoar-cmpauto', v ? '1' : '0'); autoCal.buf.length = 0; $('caOn').classList.toggle('on', v); $('caOff').classList.toggle('on', !v); };
+  $('caOn').onclick = e => { e.stopPropagation(); ca(true); }; $('caOff').onclick = e => { e.stopPropagation(); ca(false); };
+  const cmpUpd = setInterval(() => { if (!$('cmpSl')) { clearInterval(cmpUpd); return; } if (+$('cmpSl').value !== cmpOff) { $('cmpSl').value = cmpOff; $('cmpV').textContent = fmt(cmpOff); } }, 500);
   clearInterval(cmpTimer);
   cmpTimer = setInterval(() => {
     if (!$('cmpH') || $('menu').hidden) { clearInterval(cmpTimer); return; }
