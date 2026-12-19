@@ -528,6 +528,11 @@ body.searching #dialH,body.searching .grabh{display:none}
 #sheet>.mh,#sheet>.mh2{position:sticky;top:20px;z-index:7;margin:0 -14px;padding:6px 16px 10px;background:#141a24;box-shadow:0 .5px 0 rgba(255,255,255,.08)}
 #menu{height:100%;height:100dvh}
 #sheet{max-height:calc(100dvh - 12px - var(--sat))}
+
+.pprog{display:grid;gap:6px;text-align:left;background:rgba(255,255,255,.06);border-radius:14px;padding:12px 14px}
+.pprog .pph{display:flex;justify-content:space-between;font-weight:500;color:var(--mut)}.pprog .pph b{color:#fff;font-size:20px}
+.pprog .bar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.pprog .bar i{display:block;height:100%;background:#0a84ff;border-radius:3px}
+.pprog small{color:var(--mut);font-size:12.5px}
 </style>
 </head>
 <body>
@@ -1037,6 +1042,7 @@ function stopNav() {
   nav = null; route = null; dest = null; ghostRec = null;
   try { speechSynthesis.cancel(); } catch {} try { wakeLock?.release(); } catch {}
   document.body.classList.remove('driving');
+  $('dial').hidden = false; try { renderDial(); } catch {}
   $('drive').hidden = true; $('top').hidden = false; $('locate').hidden = false; $('status').hidden = false; $('result').hidden = true;
   drawRoute(null); destMarker.remove(); ghostMarker.remove(); turnMarker.remove(); map.getSource('turn')?.setData(emptyLine); map.getSource('arrows')?.setData(emptyFC); map.getSource('ghost3d')?.setData(emptyFC);
   follow = true; setMode(mode);
@@ -1299,17 +1305,26 @@ const HK = 'ajoar-live-history-v1';
 let memHist = [];
 const loadHist = () => { try { return JSON.parse(localStorage.getItem(HK) || '[]'); } catch { return memHist; } };
 const saveHist = h => { memHist = h; try { localStorage.setItem(HK, JSON.stringify(h)); } catch { toast('Historiaa ei voitu tallentaa tähän selaimeen.'); } };
-function finish(manual) {
+function finish(manual, claimArrive = false) {
   $('menu').hidden = true;
   if (!nav || nav.done) return;
   nav.done = true; endShare();
   const actual = Math.max(1, (Date.now() - nav.start) / 1000), planned = nav.plannedDuration;
   const distance = Math.max(nav.dist, manual ? nav.dist : route.total * .9);
   const res = { id: Date.now(), name: dest.name, sub: dest.sub || '', dest: dest.pos, start: nav.track[0] ? [nav.track[0][1], nav.track[0][2]] : me.pos, date: nav.start, planned, actual, dist: distance, avg: distance / actual, max: nav.vmax, score: Math.round(planned / actual * 1000), track: nav.track, over: nav.overT || 0, lim: !!nav.lim, curves: route?.curves || 0, warm: !!nav.wasWarm, camsOk: nav.camsOk || 0, land: !!nav.land, nightMap: !!nightOn };
-  if (nav.mpEnded || (manual && route && route.total - (nav.pd ?? nav.progress) > 400)) res.partial = true;
+  { const rem = route ? route.total - (nav.pd ?? nav.progress) : 0, far = dest ? dist(me.pos, dest.pos) : 0;
+    if (nav.mpEnded || (manual && route && (claimArrive ? rem > 400 : rem > 50 && far > 50))) res.partial = true; }
+  // Kesken lopetettu ajo palkitaan sen mukaan, kuinka pitkälle pääsit
+  let frac = 1;
+  if (res.partial && route) {
+    frac = clamp((nav.pd ?? nav.progress) / route.total, 0, 1);
+    res.frac = frac; res.done = Math.round(frac * route.total); res.routeTotal = Math.round(route.total);
+    const pace = actual > 0 ? clamp(planned * frac / actual, 0, 1.6) : 0;
+    res.score = Math.round(pace * frac * 1000);
+  }
   if (nav.ghost && !res.partial) res.ghostWin = actual < nav.ghost.actual;
   const newAch = checkAch(res), segRes = nav.segRes || [];
-  const h = loadHist(), prev = h.filter(x => dist(x.dest, res.dest) < 200).map(x => x.actual), best = prev.length ? Math.min(...prev) : null;
+  const h = loadHist(), prev = h.filter(x => !x.partial && dist(x.dest, res.dest) < 200).map(x => x.actual), best = prev.length ? Math.min(...prev) : null;
   const delta = actual - planned, early = delta <= 0;
   let ghostHtml = '';
   if (nav.ghost) {
@@ -1321,8 +1336,9 @@ function finish(manual) {
     }
   }
   $('result').innerHTML = `<div class="rin">
-    <div><svg viewBox="-50 -50 100 100" width="54" height="54">${flagSvg}</svg><div class="flag">${nav.mpEnded ? 'AJO PÄÄTETTY' : (manual && route && route.total - (nav.pd ?? nav.progress) > 400) ? 'AJO LOPETETTU' : 'PERILLÄ'}</div><h2>${esc(res.name)}</h2></div>
-    ${nav.mpEnded ? '<div class="info" style="text-align:center">Ajo päätettiin kesken, joten pisteitä ja saapumisaikaa ei lasketa. Sijoitus perustuu ajettuun matkaan.</div><div id="score" hidden>0</div>' : `    <div><div id="score" class="num">0</div><div class="sl">PISTETTÄ</div></div>
+    <div><svg viewBox="-50 -50 100 100" width="54" height="54">${flagSvg}</svg><div class="flag">${nav.mpEnded ? 'AJO PÄÄTETTY' : res.partial ? 'AJO LOPETETTU' : 'PERILLÄ'}</div><h2>${esc(res.name)}</h2></div>
+    ${nav.mpEnded ? '<div class="info" style="text-align:center">Ajo päätettiin kesken, joten pisteitä ja saapumisaikaa ei lasketa. Sijoitus perustuu ajettuun matkaan.</div><div id="score" hidden>0</div>' : res.partial ? `<div><div id="score" class="num">0</div><div class="sl">PISTETTÄ</div></div>
+    <div class="pprog"><div class="pph"><span>Ajettu matkasta</span><b class="num">${Math.round(frac * 100)} %</b></div><span class="bar"><i style="width:${(frac * 100).toFixed(1)}%"></i></span><small>${fmtDist(res.done)} / ${fmtDist(res.routeTotal)} · pisteet ajetun osuuden mukaan</small></div>` : `    <div><div id="score" class="num">0</div><div class="sl">PISTETTÄ</div></div>
     ${best !== null && actual < best ? '<div class="rec">Uusi ennätys tähän kohteeseen!</div>' : ''}
     <div class="vs"><div><small>ETA</small><b class="num">${fmtClock(new Date(res.date + planned * 1000))}</b></div><hr><div><small>SAAVUIT</small><b class="num" style="color:${early ? 'var(--gr)' : '#ff9d3a'}">${fmtClock(new Date(res.date + actual * 1000))}</b></div></div>
     <div class="delta num" style="color:${early ? 'var(--gr)' : '#ff9d3a'}">${early ? fmtDur(delta) + ' ennen arviota' : fmtDur(delta) + ' arviota myöhemmin'}</div>
@@ -1345,7 +1361,8 @@ function finish(manual) {
   </div>`;
   $('result').hidden = false; $('result').scrollTop = 0;
   if (nav.mp && mp) mpFinished(res);
-  if (!nav.mpEnded) say('Olet perillä. ' + (nav.ghost ? (actual < nav.ghost.actual ? 'Voitit ghostin!' : 'Ghost oli nopeampi.') : `Pisteet ${res.score}.`));
+  if (!nav.mpEnded && res.partial) say(`Ajo lopetettu. Ajoit ${Math.round(frac * 100)} prosenttia matkasta. Pisteet ${res.score}.`);
+  else if (!nav.mpEnded) say('Olet perillä. ' + (nav.ghost ? (actual < nav.ghost.actual ? 'Voitit ghostin!' : 'Ghost oli nopeampi.') : `Pisteet ${res.score}.`));
   const t0 = performance.now(), sc = $('score');
   const anim = now => { const f = Math.min(1, (now - t0) / 1300); sc.textContent = Math.round(res.score * (1 - (1 - f) ** 3)); if (f < 1) requestAnimationFrame(anim); };
   requestAnimationFrame(anim);
@@ -1615,7 +1632,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v22b · asemahaku Photonilla</div>`);
+  B.push(`<div id="ver2">v22c · pisteet ajetun matkan mukaan</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -1776,7 +1793,7 @@ $('sheet').onclick = async e => {
   else if (a === 'stats') showStats(null);
   else if (a === 'back') { clearInterval(statsTimer); openMenu(); }
   else if (a === 'close') { clearInterval(statsTimer); closeMenu(); }
-  else if (a === 'finish') { closeMenu(); finish(true); }
+  else if (a === 'finish') { closeMenu(); finish(true, true); }
   else if (a === 'stop' && nav?.mp && mp) {
     $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Lopetetaanko ajo?<button data-a="back">Takaisin</button></div>
       <button class="mi" data-a="mpStopMe">${I.stop}<div>Lopeta vain itseltäni<div class="zl">Muut jatkavat, sinut merkitään keskeyttäneeksi</div></div></button>
@@ -2393,8 +2410,8 @@ function streak(h) {
   const days = [...new Set(h.map(x => { const d = new Date(x.date); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); }))].sort((a, b) => a - b);
   let best = days.length ? 1 : 0, cur = 1; for (let i = 1; i < days.length; i++) { cur = days[i] === days[i - 1] + 1 ? cur + 1 : 1; best = Math.max(best, cur); } return best;
 }
-function places(h) { const reps = []; h.forEach(x => { if (x.dest && !reps.some(r => dist(r, x.dest) < 300)) reps.push(x.dest); }); return reps.length; }
-const sameDest = h => h.reduce((m, x) => Math.max(m, h.filter(y => x.dest && y.dest && dist(x.dest, y.dest) < 200).length), 0);
+function places(h) { const reps = []; h.forEach(x => { if (x.dest && !x.partial && !reps.some(r => dist(r, x.dest) < 300)) reps.push(x.dest); }); return reps.length; }
+const sameDest = h => h.reduce((m, x) => Math.max(m, h.filter(y => !x.partial && !y.partial && x.dest && y.dest && dist(x.dest, y.dest) < 200).length), 0);
 const C = (h, f) => h.filter(f).length, MX = (h, f) => h.reduce((m, x) => Math.max(m, f(x) || 0), 0), KM = h => h.reduce((s, x) => s + (x.dist || 0), 0) / 1000;
 const hourOf = x => new Date(x.date).getHours();
 const ACH = [
