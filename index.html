@@ -738,7 +738,7 @@ function onPos(p) {
   if (!puck._map) puck.addTo(map);
   $('status').hidden = !!nav || !!route; $('status').classList.remove('err');
   $('status').textContent = `Sijainti löytyi (±${Math.round(c.accuracy)} m). Hae kohde tai paina karttaa pitkään.`;
-  if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15 }); renderDial(); }
+  if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15 }); renderDial(); setTimeout(() => { try { tryResumeNav(); } catch {} }, 300); }
   else if (!nav && follow && !route) map.easeTo({ center: pos, duration: 600 });
   if (nav) navUpdate();
 }
@@ -1042,13 +1042,14 @@ const keepAwake = {
   stop() { this.on = false; try { wakeLock?.release(); } catch {} wakeLock = null; this.video(false); },
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && keepAwake.on) { wakeLock = null; keepAwake.start(); } });
-async function startNav(warm = false) {
+async function startNav(warm = false, resume = null) {
   // Kaikki luvat käyttäjän napautuksesta (iOS vaatii)
   await askMotion();
   try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {}
   keepAwake.start();
   nav = { start: Date.now(), progress: 0, hasProj: false, vmax: 0, dist: 0, track: [], lastRec: 0, lastPos: me.pos, offCount: 0, lastReroute: 0, announced: new Set(), plannedDuration: route.duration, ghost: ghostRec, ghostIdx: null, done: false, disp: me.pos.slice(), dispFrom: me.pos.slice(), dispTo: me.pos.slice(), dispT: performance.now() };
   nav.vias = stops.map(x => ({ ...x }));
+  if (resume) { Object.assign(nav, { start: resume.start, plannedDuration: resume.planned, track: resume.track || [], dist: resume.dist || 0, vmax: resume.vmax || 0, overT: resume.overT || 0, lim: !!resume.lim, land: !!resume.land, wasWarm: !!resume.wasWarm, camsOk: resume.camsOk || 0, resumed: true, gapFix: true }); nav.lastRec = nav.track.length ? nav.track[nav.track.length - 1][0] : 0; if (resume.lastPos) nav.lastPos = resume.lastPos; }
   document.body.classList.add('driving');
   $('top').hidden = true; $('preview').hidden = true; $('status').hidden = true; $('locate').hidden = true; $('drive').hidden = false;
   map.getSource('ghostTrack')?.setData(emptyLine);
@@ -1056,6 +1057,7 @@ async function startNav(warm = false) {
   nav.ghosts = (ghostRec?.extras || []).map(x => { const el = document.createElement('div'); el.className = 'mpM lbl'; el.innerHTML = `<span style="border-left:4px solid ${x.color}">${esc(x.name)}</span>`; return { ...x, marker: new maplibregl.Marker({ element: el, anchor: 'left', offset: [14, 0] }).setLngLat(x.track[0].slice(1, 3)).addTo(map) }; });
   setMode(mode);
   nav.warm = !!warm; $('warm').hidden = !warm;
+  if (resume) { say(`Jatketaan ajoa kohteeseen ${dest.name}.`); toast('Keskeytynyt ajo jatkuu, aika ja matka säilyivät.', 3500); navUpdate(); return; }
   if (warm) { say('Valmisteluajo. Opastus on päällä, mutta aikaa ei vielä lasketa. Paina Aloita ajo nyt, kun olet valmis.'); navUpdate(); return; }
   say(`Reitti kohteeseen ${dest.name}. Matkaa ${spokenDist(route.total, false)}, arvioitu ajoaika ${fmtMin(route.duration).replace('min', 'minuuttia').replace(' h ', ' tuntia ')}.` + (nav.ghost ? ' Ajat ghostia vastaan.' : ''));
   navUpdate();
@@ -1076,7 +1078,7 @@ function stopNav() {
   $('warm').hidden = true;
   (nav?.ghosts || []).forEach(x => x.marker?.remove()); showCams(null); othersCars = []; map.getSource('cars3d')?.setData(emptyFC); puckEl.style.visibility = ''; $('camChip').hidden = true; $('recB').hidden = true; $('lanes').hidden = true; $('segChip').hidden = true; document.body.classList.remove('lanes'); laneKey = '';
   nav = null; route = null; dest = null; ghostRec = null;
-  try { speechSynthesis.cancel(); } catch {} keepAwake.stop();
+  try { speechSynthesis.cancel(); } catch {} keepAwake.stop(); navSave.clear();
   document.body.classList.remove('driving');
   $('dial').hidden = false; try { renderDial(); } catch {}
   $('drive').hidden = true; $('top').hidden = false; $('locate').hidden = false; $('status').hidden = false; $('result').hidden = true;
@@ -1090,6 +1092,11 @@ function navUpdate() {
   if (me.acc > 80 && nav.fix && nav.fix.off < 35 && !nav.warm) return; // epätarkka piste (esim. tunnelissa): jatketaan arviolla
   const t = (Date.now() - nav.start) / 1000;
   // Tilastot
+  if (nav.gapFix && me.acc < 80) { // ensimmäinen piste tauon jälkeen (toinen sovellus, puhelu, lukittu näyttö)
+    nav.gapFix = false; nav.hasProj = false; nav.offCount = 0; nav.lastReroute = Date.now();
+    if (!nav.warm) { const d = dist(nav.lastPos, me.pos); if (d < 200000) nav.dist += d; nav.track.push([+t.toFixed(1), +me.pos[0].toFixed(6), +me.pos[1].toFixed(6), 0]); nav.lastRec = t; }
+    nav.lastPos = me.pos; nav.disp = me.pos.slice(); nav.pd = null; nav.fix = null;
+  }
   if (nav.warm) { nav.lastPos = me.pos; } else if (me.acc < 40) { const d = dist(nav.lastPos, me.pos); if (d > .5 && d < 300) nav.dist += d; nav.lastPos = me.pos; }
   if (!nav.warm && me.speed < 70 && me.acc < 30) nav.vmax = Math.max(nav.vmax, me.speed);
   if (!nav.warm && t - nav.lastRec >= 1) { const L = route.limitAt?.(nav.pd ?? nav.progress); if (L) { nav.lim = true; if (kmh(me.speed) > L + 5 && me.speed < 70 && me.acc < 30) nav.overT = (nav.overT || 0) + 1; } if (isLand()) nav.land = true; }
@@ -1349,7 +1356,7 @@ const saveHist = h => { memHist = h; try { localStorage.setItem(HK, JSON.stringi
 function finish(manual, claimArrive = false) {
   $('menu').hidden = true;
   if (!nav || nav.done) return;
-  nav.done = true; endShare();
+  nav.done = true; endShare(); navSave.clear();
   const actual = Math.max(1, (Date.now() - nav.start) / 1000), planned = nav.plannedDuration;
   const distance = Math.max(nav.dist, manual ? nav.dist : route.total * .9);
   const res = { id: Date.now(), name: dest.name, sub: dest.sub || '', dest: dest.pos, start: nav.track[0] ? [nav.track[0][1], nav.track[0][2]] : me.pos, date: nav.start, planned, actual, dist: distance, avg: distance / actual, max: nav.vmax, score: Math.round(planned / actual * 1000), track: nav.track, over: nav.overT || 0, lim: !!nav.lim, curves: route?.curves || 0, warm: !!nav.wasWarm, camsOk: nav.camsOk || 0, land: !!nav.land, nightMap: !!nightOn };
@@ -1674,7 +1681,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v22f · 5 lähintä asemaa</div>`);
+  B.push(`<div id="ver2">v23 · keskeytykset eivät sotke ajoa</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -2926,7 +2933,7 @@ importSegFromHash();
     if (document.visibilityState !== 'visible') return;
     map.resize(); map.triggerRepaint();
     const gl = cv.getContext('webgl2') || cv.getContext('webgl');
-    if ((map._ctxLost || gl?.isContextLost?.()) && !nav) setTimeout(() => location.reload(), 300);
+    if (map._ctxLost || gl?.isContextLost?.()) { if (nav) { if (!nav.mp && !nav.warm) { navSave.save(true); setTimeout(() => location.reload(), 300); } } else setTimeout(() => location.reload(), 300); }
   });
 }
 const pinBanner = '<path d="M0 40C-6 22-26 6-26-14a26 26 0 0 1 52 0C26 6 6 22 0 40z" fill="#fff"/><circle cx="0" cy="-14" r="10" fill="#2aa8ff"/>';
@@ -3204,6 +3211,45 @@ function fixAppHeight() {
 }
 addEventListener('resize', () => setTimeout(fixAppHeight, 120)); addEventListener('orientationchange', () => setTimeout(fixAppHeight, 300));
 setTimeout(fixAppHeight, 50);
+
+// ----- Keskeytykset: toinen sovellus, puhelu, lukittu näyttö tai iOS:n sulkema sivu -----
+const NAVK = 'ajoar-nav';
+const navSave = {
+  last: 0,
+  save(force) {
+    if (!nav || nav.done || nav.mp || nav.warm || !dest || !route) return;
+    const now = Date.now(); if (!force && now - this.last < 5000) return; this.last = now;
+    try { localStorage.setItem(NAVK, JSON.stringify({ v: 1, savedAt: now, dest: { name: dest.name, sub: dest.sub || '', pos: dest.pos }, vias: (nav.vias || []).map(x => ({ name: x.name, sub: x.sub || '', pos: x.pos, fuel: !!x.fuel })), start: nav.start, planned: nav.plannedDuration, track: nav.track.slice(-4000), dist: nav.dist, vmax: nav.vmax, overT: nav.overT || 0, lim: !!nav.lim, land: !!nav.land, wasWarm: !!nav.wasWarm, camsOk: nav.camsOk || 0, lastPos: nav.lastPos })); } catch {}
+  },
+  clear() { try { localStorage.removeItem(NAVK); } catch {} },
+  load() { try { const j = JSON.parse(localStorage.getItem(NAVK) || 'null'); return j && j.v === 1 && Date.now() - j.savedAt < 45 * 60000 ? j : null; } catch { return null; } },
+};
+setInterval(() => navSave.save(), 5000);
+let hiddenAt = 0;
+function onHide() { hiddenAt = Date.now(); navSave.save(true); }
+function onShow() {
+  const gap = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+  if (!nav || nav.done) return;
+  if (gap > 2500) {
+    try { speechSynthesis.cancel(); } catch {}
+    nav.gapFix = true; nav.fix = null; nav.tunnel = false; $('tunChip').hidden = true;
+    navigator.geolocation?.getCurrentPosition(onPos, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+    if (mp?.client?.connected) { try { mpSelf(); } catch {} } else if (mp?.client) { try { mp.client.reconnect(); } catch {} }
+  }
+}
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' ? onHide() : onShow());
+addEventListener('pagehide', onHide);
+addEventListener('pageshow', e => { if (e.persisted) onShow(); });
+// Sivu ladattiin uudelleen kesken ajon (iOS sulki sen taustalla): jatketaan samasta ajosta
+async function tryResumeNav() {
+  const r = navSave.load(); if (!r || nav || !me) return;
+  if (new URLSearchParams(location.search).get('seuraa')) return;
+  dest = r.dest; stops = r.vias || [];
+  try { route = await fetchRoute(me.pos, dest.pos, stops.length ? stops : null); } catch { toast('Keskeytynyttä ajoa ei voitu jatkaa (reittiä ei saatu).', 4000); dest = null; stops = []; return; }
+  destMarker.setLngLat(dest.pos).addTo(map); drawRoute(route); showCams(route); drawStopMarkers(stops);
+  ['welcome'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+  startNav(false, r);
+}
 // Kutsulinkki ?ryhma=KOODI avaa liittymisen
 if (QS.get('ryhma')) setTimeout(mpMenuSheet, 600);
 
