@@ -277,8 +277,8 @@ function onPos(p) {
   if ((course == null || isNaN(course) || speed < 1.5) && me && dist(me.pos, pos) > 4) course = bearing(me.pos, pos);
   if (course != null && isNaN(course)) course = null;
   me = { pos, acc: c.accuracy, speed: Math.max(0, speed || 0), course, t };
-  puck.setLngLat(pos); if (!puck._map) puck.addTo(map);
-  puck.setRotation(heading());
+  if (!nav) { puck.setLngLat(pos); puck.setRotation(heading()); }
+  if (!puck._map) puck.addTo(map);
   $('status').hidden = !!nav || !!route;
   $('status').textContent = `Sijainti löytyi (±${Math.round(c.accuracy)} m). Hae kohde yläreunasta.`;
   if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15 }); }
@@ -472,6 +472,7 @@ function stopNav() {
   $('drive').hidden = true; $('top').hidden = false; $('locate').hidden = false; $('status').hidden = false; $('result').hidden = true;
   drawRoute(null); destMarker.remove(); ghostMarker.remove(); turnMarker.remove(); map.getSource('turn')?.setData(emptyLine); map.getSource('arrows')?.setData(emptyFC); map.getSource('ghost3d')?.setData(emptyFC);
   follow = true; setMode(mode);
+  map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
   if (me) map.easeTo({ center: me.pos, zoom: 15.5, pitch: 0, bearing: 0, duration: 800 });
 }
 function navUpdate() {
@@ -486,34 +487,69 @@ function navUpdate() {
   // Reitillä eteneminen
   const pr = route.project(me.pos, nav.hasProj ? nav.progress : null);
   nav.hasProj = true; nav.progress = pr.d; nav.off = pr.off;
-  const ahead = route.man.filter(m => m.d > nav.progress + 3);
-  nav.next = ahead[0]; nav.then = ahead[1] && ahead[1].d - ahead[0].d < 250 ? ahead[1] : null;
-  nav.toNext = Math.max(0, (nav.next ? nav.next.d : route.total) - nav.progress);
-  nav.remaining = Math.max(0, route.total - nav.progress);
-  nav.eta = new Date(Date.now() + route.duration * nav.remaining / Math.max(1, route.total) * 1000);
+  const remGps = Math.max(0, route.total - nav.progress);
+  nav.eta = new Date(Date.now() + route.duration * remGps / Math.max(1, route.total) * 1000);
+  // Ennustusta varten: viimeisin GPS-piste reitillä ja nopeus
+  const now = performance.now();
+  nav.fix = { d: pr.d, off: pr.off, t: now, v: nav.fix ? nav.fix.v + (me.speed - nav.fix.v) * .6 : me.speed, pos: me.pos };
+  if (nav.pd == null || pr.off > 35) nav.pd = pr.d;
+  computeAhead(nav.pd);
   // Ghost-ero
   if (nav.ghost) {
     const g = nav.ghost.track, lo = Math.max(0, (nav.ghostIdx ?? 0) - 10), hi = nav.ghostIdx == null ? g.length - 1 : Math.min(g.length - 1, nav.ghostIdx + 300);
     let bi = -1, bd = 1e9; for (let i = lo; i <= hi; i++) { const d = dist(me.pos, [g[i][1], g[i][2]]); if (d < bd) { bd = d; bi = i; } }
     if (bi >= 0 && bd < 70) { nav.ghostIdx = bi; nav.ghostDelta = t - g[bi][0]; }
   }
-  announce();
-  drawRoute(route, nav.progress);
-  updateTurnOnMap();
-  updateHud();
-  // Kamera seuraa
-  const h = heading(), d3 = mode === 'd3', z = d3 ? clamp(16.9 - me.speed * .03, 15.7, 16.9) : clamp(15.3 - me.speed * .025, 14, 15.3);
-  map.easeTo({ center: me.pos, bearing: h, pitch: d3 ? 66 : 0, zoom: z, duration: 900, easing: x => x, offset: [0, map.getContainer().clientHeight * (d3 ? .24 : .15)] });
-  updateArrows();
-  puck.setRotation(h);
   // Perillä?
-  if (dist(me.pos, dest.pos) < 30 || (nav.remaining < 25 && pr.off < 40)) return finish();
+  if (dist(me.pos, dest.pos) < 30 || (remGps < 25 && pr.off < 40)) return finish();
   // Uudelleenreititys
   if (pr.off > 55 && me.acc < 35) { if (++nav.offCount >= 3 && Date.now() - nav.lastReroute > 15000) reroute(); } else nav.offCount = 0;
 }
+function computeAhead(d) {
+  const ahead = route.man.filter(m => m.d > d + 3);
+  nav.next = ahead[0]; nav.then = ahead[1] && ahead[1].d - ahead[0].d < 250 ? ahead[1] : null;
+  nav.toNext = Math.max(0, (nav.next ? nav.next.d : route.total) - d);
+  nav.remaining = Math.max(0, route.total - d);
+}
+
+// ================= Ennustava "haamu"-sijainti =================
+// GPS päivittyy noin kerran sekunnissa ja on hieman myöhässä. Ennustetaan reittiä pitkin,
+// missä auto on noin sekunnin päästä, ja liu'utetaan kartta, nuoli ja ohjeet sinne joka ruudulla.
+const LEAD = 1.0;
+let lastFrame = performance.now(), lastSlow = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now;
+  if (!nav || nav.done || !route || !nav.fix) return;
+  const f = nav.fix, age = Math.min((now - f.t) / 1000 + LEAD, 3);
+  let pos, brgT;
+  if (f.off < 35) {
+    const target = clamp(f.d + f.v * age, 0, route.total);
+    nav.pd += (target - nav.pd) * Math.min(1, dt * 4);
+    pos = route.pt(nav.pd);
+    brgT = route.brg(nav.pd + Math.max(4, f.v * .6), 5);
+  } else {
+    // Reitin ulkopuolella: jatketaan GPS-kulkusuuntaan
+    const c = me.course ?? heading();
+    pos = local(f.pos, c, 0, f.v * age);
+    brgT = heading();
+  }
+  nav.hd = nav.hd == null ? brgT : (nav.hd + angDiff(nav.hd, brgT) * Math.min(1, dt * 4) + 360) % 360;
+  const d3 = mode === 'd3', zT = d3 ? clamp(16.9 - f.v * .03, 15.7, 16.9) : clamp(15.3 - f.v * .025, 14, 15.3);
+  nav.z = nav.z == null ? zT : nav.z + (zT - nav.z) * Math.min(1, dt * .8);
+  const H = map.getContainer().clientHeight;
+  map.jumpTo({ center: pos, bearing: nav.hd, pitch: d3 ? 66 : 0, zoom: nav.z, padding: { top: H * (d3 ? .5 : .3), bottom: 0, left: 0, right: 0 } });
+  puck.setLngLat(pos).setRotation(nav.hd);
+  if (now - lastSlow > 200) {
+    lastSlow = now;
+    computeAhead(nav.pd);
+    drawRoute(route, nav.pd); updateTurnOnMap(); updateArrows(); updateHud(); announce();
+  }
+}
+requestAnimationFrame(frame);
 async function reroute() {
   nav.lastReroute = Date.now(); say('Lasketaan uusi reitti.'); $('bText').textContent = 'Lasketaan uutta reittiä…';
-  try { const keep = route.duration; route = await fetchRoute(me.pos, dest.pos); nav.hasProj = false; nav.announced.clear(); nav.offCount = 0; void keep; navUpdate(); }
+  try { const keep = route.duration; route = await fetchRoute(me.pos, dest.pos); nav.hasProj = false; nav.pd = null; nav.fix = null; nav.announced.clear(); nav.offCount = 0; void keep; navUpdate(); }
   catch { toast('Uutta reittiä ei saatu, yritetään pian uudelleen.'); }
 }
 // ================= 3D-nuolet =================
@@ -533,7 +569,7 @@ function routeArrow(a, b, w, wh, len) {
 }
 function updateArrows() {
   const src = map.getSource('arrows'); if (!src || !nav || !route) return;
-  const fs = [], p = nav.progress;
+  const fs = [], p = nav.pd ?? nav.progress;
   const turns = route.man.filter(m => !m.straight && !m.arrive);
   // Polkunuolet reitillä, mutkissa keltaisina
   for (let d = Math.ceil((p + 12) / 14) * 14; d < Math.min(route.total - 6, p + 240); d += 14) {
@@ -568,10 +604,10 @@ function updateGhost() {
   ghostMarker.setLngLat(g.pos);
 }
 function updateTurnOnMap() {
-  const m = route.man.find(m => m.d > nav.progress + 2 && !m.straight && !m.arrive);
+  const pd = nav.pd ?? nav.progress, m = route.man.find(m => m.d > pd + 2 && !m.straight && !m.arrive);
   const src = map.getSource('turn');
-  if (m && m.d - nav.progress < 500) {
-    const a = Math.max(nav.progress, m.d - 35), b = Math.min(route.total, m.d + 28);
+  if (m && m.d - pd < 500) {
+    const a = Math.max(pd, m.d - 35), b = Math.min(route.total, m.d + 28);
     src?.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: route.segment(a, b) } });
     if (mode === 'd3') turnMarker.remove(); else { turnMarker.setLngLat(route.pt(b)).setRotation(route.brg(b - 3, 3)); if (!turnMarker._map) turnMarker.addTo(map); }
   } else { src?.setData(emptyLine); turnMarker.remove(); }
