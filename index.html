@@ -73,6 +73,7 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 #bText{font-weight:700;font-size:17px;line-height:1.2}
 #bThen{display:flex;align-items:center;gap:8px;padding:7px 16px;background:#064631;font-weight:700;font-size:15px}
 #bThen svg{width:20px;height:20px;flex:none}
+#srcB{position:absolute;z-index:5;right:12px;bottom:calc(84px + var(--sab));padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.55);font-size:12px;font-weight:700;color:#fff}
 #ghostChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:800;font-size:15px;color:#fff;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #banner.then ~ #ghostChip{top:calc(160px + var(--sat))}
 #hud{position:absolute;z-index:5;left:10px;right:10px;bottom:calc(10px + var(--sab));display:flex;gap:8px;max-width:560px}
@@ -164,6 +165,7 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
       <div id="bThen" hidden></div>
     </div>
     <div id="ghostChip" hidden></div>
+    <div id="srcB">Suunta: –</div>
     <div id="hud">
       <div class="tile" id="spd"><b class="num" id="spdV">0</b><small>km/h</small></div>
       <div class="tile" id="eta"><b class="num" id="etaV">–</b><small class="num" id="remV">–</small></div>
@@ -292,20 +294,25 @@ function onPosErr(e) {
 if ('geolocation' in navigator) navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 else onPosErr({ code: 0, message: 'selain ei tue sijaintia' });
 
+// Kompassi: iPhonessa webkitCompassHeading, Androidissa absoluuttinen alpha. Korjataan näytön asennolla.
+let compassT = 0;
+const scrAngle = () => (screen.orientation?.angle ?? window.orientation ?? 0);
+function setCompass(h) { compass = (h + scrAngle() + 360) % 360; compassT = performance.now(); }
 function onOrient(e) {
-  if (e.webkitCompassHeading != null) compass = e.webkitCompassHeading;
-  else if (e.absolute && e.alpha != null) compass = (360 - e.alpha) % 360;
+  if (e.webkitCompassHeading != null && e.webkitCompassHeading >= 0) setCompass(e.webkitCompassHeading);
+  else if (e.absolute && e.alpha != null) setCompass(360 - e.alpha);
 }
 addEventListener('deviceorientation', onOrient, true);
-addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) compass = (360 - e.alpha) % 360; }, true);
+addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) setCompass(360 - e.alpha); }, true);
+const compassFresh = () => compass != null && performance.now() - compassT < 1500;
 async function askMotion() {
   try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch {}
 }
-// Kulkusuunta: GPS kun liikutaan, muuten kompassi
+// Kulkusuunta: puhelimen kompassi, varalla GPS
 function heading() {
+  if (compassFresh()) return compass;
   if (me && me.course != null && me.speed > 2.5) return me.course;
-  if (compass != null) return compass;
-  return me?.course ?? 0;
+  return me?.course ?? compass ?? 0;
 }
 
 // ================= Haku =================
@@ -464,6 +471,7 @@ async function startNav() {
   setMode(mode);
   say(`Reitti kohteeseen ${dest.name}. Matkaa ${spokenDist(route.total, false)}, arvioitu ajoaika ${fmtMin(route.duration).replace('min', 'minuuttia').replace(' h ', ' tuntia ')}.` + (nav.ghost ? ' Ajat ghostia vastaan.' : ''));
   navUpdate();
+  setTimeout(() => { if (nav && !compassFresh()) toast('Kompassi ei ole käytössä, joten suunta otetaan GPS:stä. Salli liike ja suunta, kun Safari kysyy, ja aloita ajo uudelleen.', 6000); }, 2500);
 }
 function stopNav() {
   nav = null; route = null; dest = null; ghostRec = null;
@@ -515,7 +523,7 @@ function computeAhead(d) {
 // ================= Ennustava "haamu"-sijainti =================
 // GPS päivittyy noin kerran sekunnissa ja on hieman myöhässä. Ennustetaan reittiä pitkin,
 // missä auto on noin sekunnin päästä, ja liu'utetaan kartta, nuoli ja ohjeet sinne joka ruudulla.
-const LEAD = 1.0;
+const LEAD = 1.5;
 let lastFrame = performance.now(), lastSlow = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -529,12 +537,15 @@ function frame(now) {
     pos = route.pt(nav.pd);
     brgT = route.brg(nav.pd + Math.max(4, f.v * .6), 5);
   } else {
-    // Reitin ulkopuolella: jatketaan GPS-kulkusuuntaan
-    const c = me.course ?? heading();
-    pos = local(f.pos, c, 0, f.v * age);
+    // Reitin ulkopuolella: jatketaan kulkusuuntaan
+    pos = local(f.pos, heading(), 0, f.v * age);
     brgT = heading();
   }
-  nav.hd = nav.hd == null ? brgT : (nav.hd + angDiff(nav.hd, brgT) * Math.min(1, dt * 4) + 360) % 360;
+  // Nuolen ja kartan suunta suoraan puhelimen kompassista (nopea), muuten reitin suunta
+  const useCompass = compassFresh();
+  if (useCompass) brgT = compass;
+  nav.hd = nav.hd == null ? brgT : (nav.hd + angDiff(nav.hd, brgT) * Math.min(1, dt * (useCompass ? 10 : 4)) + 360) % 360;
+  if (useCompass !== nav.lastSrc) { nav.lastSrc = useCompass; $('srcB').textContent = useCompass ? 'Suunta: kompassi' : 'Suunta: GPS'; }
   const d3 = mode === 'd3', zT = d3 ? clamp(16.9 - f.v * .03, 15.7, 16.9) : clamp(15.3 - f.v * .025, 14, 15.3);
   nav.z = nav.z == null ? zT : nav.z + (zT - nav.z) * Math.min(1, dt * .8);
   const H = map.getContainer().clientHeight;
