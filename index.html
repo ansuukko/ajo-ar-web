@@ -791,7 +791,7 @@ function buildRoute(r) {
   // Nopeusrajoitukset reitin osuuksille (OSRM:n maxspeed-tieto OpenStreetMapista)
   const ms = (r.legs || []).flatMap(l => l.annotation?.maxspeed || []);
   rt.maxs = ms.length ? ms.map(m => m && m.speed ? (m.unit === 'mph' ? Math.round(m.speed * 1.609) : m.speed) : null) : null;
-  rt.limitAt = d => { if (!rt.maxs) return null; let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; } for (let k = lo; k >= 0 && k > lo - 40; k--) if (rt.maxs[k]) return rt.maxs[k]; return null; };
+  rt.limitAt = d => { if (rt.lim) { const L = rt.lim, i = clamp(Math.floor(d / 40), 0, L.length - 1); for (let k = i; k >= 0 && k > i - 6; k--) if (L[k][1]) return L[k][1]; return null; } if (!rt.maxs) return null; let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; } for (let k = lo; k >= 0 && k > lo - 40; k--) if (rt.maxs[k]) return rt.maxs[k]; return null; };
   rt.pt = d => { d = clamp(d, 0, total); let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; } const f = (d - cum[lo]) / ((cum[hi] - cum[lo]) || 1); return [coords[lo][0] + (coords[hi][0] - coords[lo][0]) * f, coords[lo][1] + (coords[hi][1] - coords[lo][1]) * f]; };
   rt.brg = (d, s = 5) => bearing(rt.pt(d - s), rt.pt(d + s));
   rt.curv = d => Math.abs(angDiff(rt.brg(d - 10, 6), rt.brg(d + 10, 6))) / 20;
@@ -853,7 +853,8 @@ async function fetchRoute(from, to, via) {
   const vs = !via ? [] : Array.isArray(via) ? via : [via];
   const cs = `${from[0].toFixed(6)},${from[1].toFixed(6)};${vs.map(v => v.pos[0].toFixed(6) + ',' + v.pos[1].toFixed(6) + ';').join('')}${to[0].toFixed(6)},${to[1].toFixed(6)}`;
   // Reitityspalvelu varapalvelimineen: jos nopeusrajoitustieto aiheuttaa virheen, yritetään ilman sitä
-  const tries = [[OSRM, '&annotations=maxspeed'], [OSRM2, '&annotations=maxspeed'], [OSRM, ''], [OSRM2, '']];
+  // Huom. julkiset OSRM-palvelimet eivät tue nopeusrajoituskyselyä (annotations=maxspeed → 400), rajoitukset haetaan erikseen
+  const tries = [[OSRM, ''], [OSRM2, '']];
   let j = null, err = null;
   for (const [base, extra] of tries) {
     const ac = new AbortController(), to2 = setTimeout(() => ac.abort(), 12000);
@@ -869,7 +870,27 @@ async function fetchRoute(from, to, via) {
   const rt = buildRoute(j.routes[0]);
   let vk = 0; if (vs.length) rt.man.forEach(m => { if (m.arrive && m.d < rt.total - 60 && vs[vk]) { const v = vs[vk++]; Object.assign(m, { arrive: false, type: 'via', fuel: !!v.fuel, ang: 0, straight: true, lanes: null, text: (v.fuel ? 'Tankkaus: ' : 'Pysähdys: ') + v.name, spoken: (v.fuel ? 'Tankkausasema ' : 'Pysähdys ') + v.name }); } });
   fetchCameras(rt).catch(() => {});
+  fetchLimits(rt).catch(() => {});
   return rt;
+}
+// Nopeusrajoitukset reitille OpenStreetMapista (Overpass): näytteet ~120 m välein, lähin rajoitettu tie
+async function fetchLimits(rt) {
+  const step = Math.max(120, rt.total / 200), smp = [];
+  for (let d = 0; d <= rt.total; d += step) smp.push({ d, p: rt.pt(d) });
+  if (smp.length < 2) return;
+  const coords = smp.map(x => x.p[1].toFixed(5) + ',' + x.p[0].toFixed(5)).join(',');
+  const j = await overpass(`[out:json][timeout:25];way["highway"]["maxspeed"](around:${Math.ceil(step / 2) + 15},${coords});out tags geom;`, 20000);
+  const ways = (j.elements || []).map(w => { const m = String(w.tags?.maxspeed || ''); let v = parseInt(m, 10); if (/mph/.test(m)) v = Math.round(v * 1.609); if (/^FI:urban/i.test(m)) v = 50; if (/^FI:rural/i.test(m)) v = 80; if (/^SE:urban/i.test(m)) v = 50; if (/^SE:rural/i.test(m)) v = 70; return Number.isFinite(v) && v > 0 && w.geometry?.length > 1 ? { v, g: w.geometry.map(q => [q.lon, q.lat]) } : null; }).filter(Boolean);
+  if (!ways.length) return;
+  const segD = (p, a, b) => { const A = enu(p, a), B = enu(p, b), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy, f = L2 ? clamp(-(A[0] * dx + A[1] * dy) / L2, 0, 1) : 0; return Math.hypot(A[0] + dx * f, A[1] + dy * f); };
+  const lim = [];
+  // tihennetty näytteistys rajoituksille (40 m välein), lähin tie alle 18 m päässä
+  for (let d = 0; d <= rt.total; d += 40) {
+    const p = rt.pt(d); let best = null, bd = 18;
+    for (const w of ways) { for (let i = 1; i < w.g.length; i++) { if (Math.abs(w.g[i][1] - p[1]) > .01 && Math.abs(w.g[i - 1][1] - p[1]) > .01) continue; const dd = segD(p, w.g[i - 1], w.g[i]); if (dd < bd) { bd = dd; best = w.v; } } }
+    lim.push([d, best]);
+  }
+  rt.lim = lim;
 }
 function drawRoute(rt, fromD = 0) {
   if (!map.getSource('route')) return;
