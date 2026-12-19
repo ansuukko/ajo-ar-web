@@ -36,9 +36,10 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 .logo b{color:var(--cy)}
 .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:700}
 .chip svg{width:20px;height:20px}
-#search{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:52px;border-radius:16px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#search{flex:1;display:flex;align-items:center;gap:10px;padding:0 14px;min-height:52px;border-radius:16px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #search svg{width:20px;height:20px;flex:none;opacity:.7}
 #q{flex:1;background:none;font-size:17px;min-height:52px}
+#homeMenuB{flex:none;width:52px;height:52px;min-height:52px;padding:0;justify-content:center;border-radius:16px}
 #q::placeholder{color:#8a96a1}
 #results{border-radius:16px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:hidden;max-height:50vh;overflow-y:auto}
 .res{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
@@ -309,11 +310,11 @@ body.zooming #drive,body.zooming #top,body.zooming #preview,body.zooming #status
 
   <div id="top">
     <div class="bar">
-      <div style="flex:1"></div>
+      <label id="search"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Minne ajetaan?" autocomplete="off" enterkeyhint="search" aria-label="Hae kohdetta"></label>
       <button class="chip" id="homeMenuB" aria-label="Valikko"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
     </div>
     <div id="pgHint" hidden><span>Yhteisajo: hae ja valitse kohde, niin ryhmä luodaan siihen</span><button id="pgX" aria-label="Peru yhteisajon luonti">✕</button></div>
-    <label id="search"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Minne ajetaan?" autocomplete="off" enterkeyhint="search" aria-label="Hae kohdetta"></label>
+
     <div id="results" hidden></div>
     <div id="dial"></div>
   </div>
@@ -1271,7 +1272,7 @@ function openMenu() {
     const near = nav.remaining != null && nav.remaining < 400;
     it.push(near ? `<button class="mi okb" data-a="finish">${I.flag}Olen perillä, näytä tulos</button>` : `<button class="mi danger" data-a="stop">${I.stop}Lopeta ajo</button>`);
   }
-  it.push('<div id="ver2">v17 · kompassin kalibrointi</div>');
+  it.push('<div id="ver2">v17.1 · haku ja valikko vierekkäin</div>');
   $('sheet').innerHTML = '<div class="grab"></div>' + it.join('');
   showSheet();
   const vs = $('vSl');
