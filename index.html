@@ -402,6 +402,9 @@ body.viewer #fuelB,body.viewer #locate,body.viewer #top{display:none!important}
 }
 
 /* v20: iOS-tyyli */
+body.driving #toast{top:calc(150px + var(--sat))}
+body.driving.lanes #toast{top:calc(205px + var(--sat))}
+.hi .rp{font-size:15px;white-space:nowrap}
 #toast{background:rgba(44,46,52,.94);border:.5px solid rgba(255,255,255,.14);color:#fff;font-weight:500;border-radius:16px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 8px 30px rgba(0,0,0,.4);text-align:center}
 .fub{flex:none;min-width:44px;height:28px;padding:0 6px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:0}
 .mi.fu1{background:rgba(53,214,255,.16)}
@@ -957,7 +960,7 @@ async function startNav(warm = false) {
   if (warm) { say('Valmisteluajo. Opastus on päällä, mutta aikaa ei vielä lasketa. Paina Aloita ajo nyt, kun olet valmis.'); navUpdate(); return; }
   say(`Reitti kohteeseen ${dest.name}. Matkaa ${spokenDist(route.total, false)}, arvioitu ajoaika ${fmtMin(route.duration).replace('min', 'minuuttia').replace(' h ', ' tuntia ')}.` + (nav.ghost ? ' Ajat ghostia vastaan.' : ''));
   navUpdate();
-  setTimeout(() => { if (nav && !compassFresh()) toast('Kompassi ei ole käytössä, joten suunta otetaan GPS:stä. Salli liike ja suunta, kun Safari kysyy, ja aloita ajo uudelleen.', 6000); }, 2500);
+  setTimeout(() => { if (nav && !compassFresh()) toast('Kompassi ei käytössä, suunta otetaan GPS:stä.', 3500); }, 2500);
 }
 // Oikea aloitus valmisteluajon jälkeen: aika, tilastot ja arvio lasketaan tästä kohdasta
 function goNow() {
@@ -1730,7 +1733,7 @@ function openHistory() {
     return `<div class="hi"><div class="top"><div class="tr${best ? ' best' : ''}"><svg viewBox="0 0 24 24" fill="currentColor">${best ? '<path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Z"/>' : '<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7h-2.5v-2h-9v2H5zm2.5 3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm9 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6ZM7.2 10h9.6l-1-3H8.2z"/>'}</svg></div>
       <div><strong>${esc(x.title || x.name)}</strong>${x.title ? `<div class="meta">${esc(x.name)}</div>` : ''}<div class="meta">${d.toLocaleDateString('fi-FI')} ${fmtClock(d)} · ${fmtDist(x.dist)} · ⌀ ${kmh(x.avg)} · max ${kmh(x.max)} km/h</div>${x.group ? (() => { const f = x.group.results.filter(r => r.fin), i = f.findIndex(r => r.id === x.group.me); return `<div class="meta" style="color:var(--cy);font-weight:500">Yhteisajo ${esc(x.group.code)}${i >= 0 ? ` · sija ${i + 1}/${x.group.results.length}` : ''}</div>`; })() : ''}</div>
       <div class="tm"><b class="num">${fmtDur(x.actual)}</b><span>${Number(x.score) || 0} p</span></div></div>
-      <div class="acts"><button class="gr" data-rn="${i}" aria-label="Nimeä ajo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></button>${x.group ? `<button class="gr" data-mpr="${i}" aria-label="Yhteisajon tulokset">${I.group}</button>` : ''}${x.track?.filter(p => p.length > 3).length > 3 ? `<button class="gr" data-rpl="${i}" aria-label="Uusinta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>` : ''}${x.track?.some(p => p.length > 3) ? `<button class="gr" data-g="${i}" aria-label="Nopeusgraafi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg></button>` : ''}<button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Aja omaa haamua vastaan</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
+      <div class="acts"><button class="gr" data-rn="${i}" aria-label="Nimeä ajo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></button>${x.group ? `<button class="gr" data-mpr="${i}" aria-label="Yhteisajon tulokset">${I.group}</button>` : ''}${x.track?.filter(p => p.length > 3).length > 3 ? `<button class="gr" data-rpl="${i}" aria-label="Uusinta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>` : ''}${x.track?.some(p => p.length > 3) ? `<button class="gr" data-g="${i}" aria-label="Nopeusgraafi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg></button>` : ''}<button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Haamu</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
   }).join('') : '<div class="empty">Ei vielä ajoja. Aja johonkin ja tallenna tulos, niin voit myöhemmin ajaa saman reitin omaa ghostiasi vastaan.</div>';
   $('hlist').querySelectorAll('[data-rn]').forEach(b => b.onclick = () => {
     const i = +b.dataset.rn, x = h[i];
