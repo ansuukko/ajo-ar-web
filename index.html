@@ -513,7 +513,6 @@ body.searching #dialH,body.searching .grabh{display:none}
     <div id="lanes" hidden></div>
     <div id="tunChip" hidden>GPS-signaali katosi, sijainti arvioidaan nopeudesta</div>
     <div id="segChip" hidden></div>
-    <button id="fuelD" aria-label="Lähin polttoaineasema"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 3.5A1.5 1.5 0 0 1 5.5 2h7A1.5 1.5 0 0 1 14 3.5V20h1v2H3v-2h1zM6 4v6h6V4z"/><path d="M15 6.5 16.4 5l3.1 3.1c.3.3.5.7.5 1.1V17a2.5 2.5 0 0 1-5 0v-3h-1v-2h2a1 1 0 0 1 1 1v4a.5.5 0 0 0 1 0v-5.5a2 2 0 0 1-1.6-2V8.1z"/></svg></button>
     <div id="ghostChip" hidden></div>
     <div id="mpChip" hidden></div>
     <div id="camChip" hidden></div>
@@ -2708,7 +2707,6 @@ const V18 = {
   nt: b => { nightPref = +b.dataset.v; localStorage.setItem('ajoar-night', nightPref); applyNight(true); openMenu(); },
 };
 $('fuelB').onclick = nearestFuel;
-$('fuelD').onclick = nearestFuel;
 window.addEventListener('resize', () => { if (nav && !nav.done && !nav.warm && isLand()) nav.land = true; });
 setPuck();
 if (map.loaded()) { drawSegs(); applyNight(true); }
