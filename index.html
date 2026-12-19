@@ -73,8 +73,6 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 #bText{font-weight:700;font-size:17px;line-height:1.2}
 #bThen{display:flex;align-items:center;gap:8px;padding:7px 16px;background:#064631;font-weight:700;font-size:15px}
 #bThen svg{width:20px;height:20px;flex:none}
-#srcB{position:absolute;z-index:5;right:12px;bottom:calc(86px + var(--sab));min-height:36px;padding:0 12px;border-radius:18px;background:rgba(0,0,0,.65);font-size:13px;font-weight:700;color:#fff}
-#ver{position:absolute;z-index:4;left:12px;bottom:calc(86px + var(--sab));font-size:11px;color:rgba(255,255,255,.6);text-shadow:0 1px 2px #000}
 #ghostChip{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(124px + var(--sat));padding:7px 14px;border-radius:20px;font-weight:800;font-size:15px;color:#fff;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #banner.then ~ #ghostChip{top:calc(160px + var(--sat))}
 #hud{position:absolute;z-index:5;left:10px;right:10px;bottom:calc(10px + var(--sab));display:flex;gap:8px;max-width:560px}
@@ -87,7 +85,28 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 #eta small{color:var(--mut);font-size:14px;font-weight:600}
 .ib{flex:none;width:56px}
 .ib svg{width:24px;height:24px}
-#stopB{background:rgba(220,40,55,.9)}
+#menuB{flex:none;width:48px}
+#menuB svg{width:26px;height:26px}
+#eta .er{display:flex;align-items:baseline;gap:8px}
+#dlt{font:800 18px/1 "Barlow Condensed",sans-serif;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12)}
+#dlt.early{color:#2bd47d}#dlt.late{color:#ff9d3b}
+#bMain.curve{background:linear-gradient(#d9820c,#a35a00)}
+#banner.then #bThen.curve{background:#7a4400}
+/* Valikko */
+#menu{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#menu[hidden]{display:none}
+#sheet{width:100%;max-width:560px;background:#141a24;border-radius:22px 22px 0 0;padding:10px 14px calc(14px + var(--sab));display:grid;gap:8px;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);justify-self:center;margin-bottom:4px}
+#sheet .info{color:var(--mut);font-weight:700;font-size:14px;padding:2px 4px 6px}
+.mi{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.07);font-weight:700;font-size:16px;text-align:left}
+.mi svg{width:22px;height:22px;flex:none}
+.mi .v{margin-left:auto;color:var(--mut);font-weight:700;font-size:14px}
+.mi .sw{margin-left:auto;width:46px;height:28px;border-radius:14px;background:rgba(255,255,255,.2);position:relative;flex:none}
+.mi .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.mi .sw.on{background:#2bd47d}.mi .sw.on::after{left:21px}
+.mi.danger{background:rgba(220,40,55,.85)}
+.mi.okb{background:#0e7a52}
+#ver2{color:rgba(255,255,255,.35);font-size:11px;text-align:center}
 /* Overlayt */
 .ov{position:absolute;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #result{background:linear-gradient(#0a0f1f,#1a0b33)}
@@ -150,7 +169,7 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
   <div id="top">
     <div class="bar">
       <div class="logo" style="flex:1">Ajo <b>AR</b></div>
-      <button class="chip" id="histB"><svg viewBox="0 0 24 24" fill="#ffd21f"><path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Zm10 4v4a3 3 0 0 0 2-3V7h-2ZM5 7v1a3 3 0 0 0 2 3V7H5Z"/></svg>Historia</button>
+      <button class="chip" id="homeMenuB" aria-label="Valikko"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
     </div>
     <label id="search"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Minne ajetaan?" autocomplete="off" enterkeyhint="search" aria-label="Hae kohdetta"></label>
     <div id="results" hidden></div>
@@ -166,22 +185,20 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
       <div id="bThen" hidden></div>
     </div>
     <div id="ghostChip" hidden></div>
-    <button id="srcB">Suunta: –</button>
     <div id="hud">
       <div class="tile" id="spd"><b class="num" id="spdV">0</b><small>km/h</small></div>
-      <div class="tile" id="eta"><b class="num" id="etaV">–</b><small class="num" id="remV">–</small></div>
-      <button class="tile ib" id="modeB" aria-label="Vaihda näkymää"></button>
-      <button class="tile ib" id="stopB" aria-label="Lopeta"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div class="tile" id="eta"><div class="er"><b class="num" id="etaV">–</b><span class="num" id="dlt" hidden></span></div><small class="num" id="remV">–</small></div>
+      <button class="tile ib" id="menuB" aria-label="Valikko"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
     </div>
   </div>
 
+  <div id="menu" hidden><div id="sheet"></div></div>
   <div class="ov" id="result" hidden></div>
   <div class="ov" id="history" hidden>
     <div class="hhead"><h2>Historia</h2><button class="chip" id="hClose">Sulje</button></div>
     <div id="hlist"></div>
   </div>
   <div id="toast" hidden></div>
-  <div id="ver">v4 · kompassi</div>
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -220,7 +237,7 @@ let dest = null;          // {name, sub, pos}
 let route = null;         // reittimalli
 let nav = null;           // ajon tila
 let mode = 'd3';
-let voiceOn = true;
+let voiceOn = localStorage.getItem('ajoar-voice') !== '0';
 let follow = true;
 
 // ================= Kartta =================
@@ -412,7 +429,29 @@ function buildRoute(r) {
     rt.man.push({ d: cum[bi], ang, type, text: stepText(s), spoken: stepText(s).replace(':', ','), arrive: type === 'arrive', straight: Math.abs(ang) < 25 && type !== 'arrive' && !type.startsWith('roundabout') && type !== 'rotary' });
   });
   if (!rt.man.length || !rt.man[rt.man.length - 1].arrive) rt.man.push({ d: total, ang: 0, type: 'arrive', text: 'Saavut määränpäähän', spoken: 'Olet perillä', arrive: true });
+  addCurves(rt);
   return rt;
+}
+// Tiukat mutkat: reitin muodosta, kun OSRM ei anna niistä ohjetta
+function addCurves(rt) {
+  const W = 22, cand = [];
+  for (let d = 30; d < rt.total - 30; d += 5) {
+    const t = angDiff(rt.brg(d - W, 8), rt.brg(d + W, 8));
+    if (Math.abs(t) >= 60) cand.push({ d, t });
+  }
+  // ryhmittele vierekkäiset kohdat yhdeksi mutkaksi (suurin kääntö)
+  const groups = [];
+  cand.forEach(c => { const g = groups[groups.length - 1]; if (g && c.d - g.end <= 15 && Math.sign(c.t) === Math.sign(g.t)) { g.end = c.d; if (Math.abs(c.t) > Math.abs(g.t)) { g.t = c.t; g.d = c.d; } } else groups.push({ d: c.d, t: c.t, end: c.d }); });
+  const curves = [];
+  groups.forEach(g => {
+    if (rt.man.some(m => Math.abs(m.d - g.d) < 60)) return;
+    const right = g.t > 0, very = Math.abs(g.t) >= 110, side = right ? 'oikealle' : 'vasemmalle';
+    const text = (very ? 'Jyrkkä mutka ' : 'Tiukka mutka ') + side;
+    curves.push({ d: Math.max(0, g.d - 15), ang: clamp(g.t, -150, 150), type: 'curve', text, spoken: text.toLowerCase().replace(/^./, c => c.toUpperCase()), arrive: false, straight: false });
+  });
+  rt.man.push(...curves);
+  rt.man.sort((a, b) => a.d - b.d);
+  rt.curves = curves.length;
 }
 async function fetchRoute(from, to) {
   const r = await fetch(`${OSRM}${from[0].toFixed(6)},${from[1].toFixed(6)};${to[0].toFixed(6)},${to[1].toFixed(6)}?overview=full&geometries=geojson&steps=true`);
@@ -547,7 +586,7 @@ function frame(now) {
   const useCompass = compassFresh();
   if (useCompass) brgT = compass;
   nav.hd = nav.hd == null ? brgT : (nav.hd + angDiff(nav.hd, brgT) * Math.min(1, dt * (useCompass ? 10 : 4)) + 360) % 360;
-  if (useCompass !== nav.lastSrc) { nav.lastSrc = useCompass; $('srcB').textContent = useCompass ? 'Suunta: kompassi' : 'Suunta: GPS'; }
+  nav.lastSrc = useCompass;
   const d3 = mode === 'd3', zT = d3 ? clamp(16.9 - f.v * .03, 15.7, 16.9) : clamp(15.3 - f.v * .025, 14, 15.3);
   nav.z = nav.z == null ? zT : nav.z + (zT - nav.z) * Math.min(1, dt * .8);
   const H = map.getContainer().clientHeight;
@@ -656,7 +695,8 @@ const arrowSvg = (ang, col = '#fff') => {
 };
 const roundSvg = '<circle cx="0" cy="-6" r="17" fill="none" stroke="#fff" stroke-width="9"/><path d="M0 40V12" stroke="#fff" stroke-width="11" stroke-linecap="round"/>';
 const flagSvg = '<path d="M-18 40V-38" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M-15-38h38l-8 14 8 14h-38z" fill="#fff"/>';
-const iconFor = m => !m || m.arrive ? flagSvg : (m.type === 'roundabout' || m.type === 'rotary') ? roundSvg : arrowSvg(m.straight ? 0 : m.ang);
+const curveSvg = ang => { const k = ang >= 0 ? 1 : -1; return `<path d="M${-14 * k} 40 C${-14 * k} 6 ${-14 * k} -26 ${6 * k} -26 S${24 * k} -10 ${16 * k} 4" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M${16 * k} 22 L${3 * k} 2 L${29 * k} 4Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`; };
+const iconFor = m => !m || m.arrive ? flagSvg : m.type === 'curve' ? curveSvg(m.ang) : (m.type === 'roundabout' || m.type === 'rotary') ? roundSvg : arrowSvg(m.straight ? 0 : m.ang);
 let lastKey = '';
 function updateHud() {
   $('bDist').textContent = fmtDist(nav.toNext);
@@ -665,12 +705,16 @@ function updateHud() {
     lastKey = key;
     $('bIcon').innerHTML = iconFor(nav.next);
     $('bText').textContent = nav.next ? nav.next.text : '';
+    $('bMain').classList.toggle('curve', nav.next?.type === 'curve');
     $('bThen').hidden = !nav.then; $('banner').classList.toggle('then', !!nav.then);
     if (nav.then) $('bThen').innerHTML = `Sitten <svg viewBox="-50 -50 100 100">${iconFor(nav.then)}</svg> ${esc(nav.then.text)}`;
   }
   $('spdV').textContent = kmh(me.speed);
   $('etaV').textContent = fmtClock(nav.eta);
-  $('remV').textContent = fmtDist(nav.remaining) + ' · ' + fmtMin(route.duration * nav.remaining / Math.max(1, route.total));
+  const orig = new Date(nav.start + nav.plannedDuration * 1000), dm = Math.round((nav.eta - orig) / 60000), dl = $('dlt');
+  dl.hidden = false; dl.textContent = dm === 0 ? '±0 min' : (dm < 0 ? '−' : '+') + Math.abs(dm) + ' min';
+  dl.className = 'num ' + (dm < 0 ? 'early' : dm > 0 ? 'late' : '');
+  $('remV').textContent = 'Alussa arvio ' + fmtClock(orig);
   const gc = $('ghostChip');
   if (nav.ghost && nav.ghostDelta != null) {
     const dl = nav.ghostDelta, behind = dl > 0; gc.hidden = false;
@@ -684,10 +728,7 @@ const modeIcons = {
 };
 function setMode(m) {
   mode = m;
-  $('modeB').innerHTML = modeIcons[m === 'd3' ? 'top' : 'd3'];
-  $('modeB').setAttribute('aria-label', m === 'd3' ? 'Näytä kartta ylhäältä' : 'Näytä 3D-näkymä');
 }
-$('modeB').onclick = () => { setMode(mode === 'd3' ? 'top' : 'd3'); if (nav) navUpdate(); };
 
 function ghostAt(t) {
   const g = nav.ghost.track; if (!g.length) return null;
@@ -703,6 +744,7 @@ let memHist = [];
 const loadHist = () => { try { return JSON.parse(localStorage.getItem(HK) || '[]'); } catch { return memHist; } };
 const saveHist = h => { memHist = h; try { localStorage.setItem(HK, JSON.stringify(h)); } catch { toast('Historiaa ei voitu tallentaa tähän selaimeen.'); } };
 function finish(manual) {
+  $('menu').hidden = true;
   if (!nav || nav.done) return;
   nav.done = true;
   const actual = Math.max(1, (Date.now() - nav.start) / 1000), planned = nav.plannedDuration;
@@ -739,12 +781,55 @@ function finish(manual) {
   $('saveB').onclick = () => { saveHist([res, ...loadHist()].slice(0, 100)); $('saveB').textContent = 'Tallennettu historiaan'; $('saveB').disabled = true; };
   $('doneB').onclick = stopNav;
 }
-$('stopB').onclick = () => {
-  if (!nav) return;
-  if (nav.remaining != null && nav.remaining < 400) finish(true);
-  else if (nav.confirm && Date.now() - nav.confirm < 3000) stopNav();
-  else { nav.confirm = Date.now(); toast('Paina uudelleen lopettaaksesi ajon. Alle 400 m päässä kohteesta saat tuloksen.', 3000); }
+// ================= Kolmen pisteen valikko =================
+const I = {
+  vol: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  d3: modeIcons.d3, top: modeIcons.top,
+  cmp: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="#ff5a5a" stroke="none"/></svg>',
+  hist: '<svg viewBox="0 0 24 24" fill="#ffd21f"><path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Z"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M5 22V3h2v1h12l-2.5 4.5L19 13H7v9z"/></svg>',
 };
+function openMenu() {
+  const it = [], src = compassFresh() ? 'käytössä' : 'ei käytössä (GPS-suunta)';
+  if (nav && route) {
+    const remS = route.duration * nav.remaining / Math.max(1, route.total);
+    it.push(`<div class="info">Matkaa jäljellä ${fmtDist(nav.remaining)} · noin ${fmtMin(remS)}${route.curves ? ` · ${route.curves} tiukkaa mutkaa reitillä` : ''}</div>`);
+  }
+  it.push(`<button class="mi" data-a="voice">${I.vol}Ääniopastus<span class="sw${voiceOn ? ' on' : ''}"></span></button>`);
+  it.push(`<button class="mi" data-a="mode">${mode === 'd3' ? I.top : I.d3}${mode === 'd3' ? 'Näytä kartta ylhäältä' : 'Näytä 3D-näkymä'}</button>`);
+  it.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}</span></button>`);
+  if (!nav) it.push(`<button class="mi" data-a="hist">${I.hist}Historia</button>`);
+  if (nav) {
+    const near = nav.remaining != null && nav.remaining < 400;
+    it.push(near ? `<button class="mi okb" data-a="finish">${I.flag}Olen perillä, näytä tulos</button>` : `<button class="mi danger" data-a="stop">${I.stop}Lopeta ajo</button>`);
+  }
+  it.push('<div id="ver2">v5 · valikko ja tiukat mutkat</div>');
+  $('sheet').innerHTML = '<div class="grab"></div>' + it.join('');
+  $('menu').hidden = false;
+}
+const closeMenu = () => { $('menu').hidden = true; };
+$('menu').onclick = e => { if (e.target.id === 'menu') closeMenu(); };
+$('sheet').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'voice') {
+    voiceOn = !voiceOn; localStorage.setItem('ajoar-voice', voiceOn ? '1' : '0');
+    if (!voiceOn) { try { speechSynthesis.cancel(); } catch {} } else say('Ääniopastus päällä.');
+    b.querySelector('.sw').classList.toggle('on', voiceOn);
+  } else if (a === 'mode') { setMode(mode === 'd3' ? 'top' : 'd3'); if (nav) navUpdate(); closeMenu(); }
+  else if (a === 'cmp') {
+    await askMotion(); b.querySelector('.v').textContent = 'tarkistetaan…';
+    setTimeout(() => { const ok = compassFresh(); b.querySelector('.v').textContent = ok ? 'käytössä' : 'ei käytössä (GPS-suunta)'; if (!ok) toast('Kompassilukemia ei tule. Tarkista: Asetukset → Apit → Safari → Liike ja suunta, ja lataa sivu uudelleen.', 5000); }, 1200);
+  } else if (a === 'hist') { closeMenu(); openHistory(); }
+  else if (a === 'finish') { closeMenu(); finish(true); }
+  else if (a === 'stop') {
+    if (b.dataset.sure) { closeMenu(); stopNav(); }
+    else { b.dataset.sure = 1; b.lastChild.textContent = 'Paina uudelleen lopettaaksesi'; }
+  }
+};
+$('menuB').onclick = openMenu;
+$('homeMenuB').onclick = openMenu;
 
 // ================= Historia =================
 function openHistory() {
@@ -761,12 +846,6 @@ function openHistory() {
   $('hlist').querySelectorAll('.del').forEach(b => b.onclick = () => { if (b.dataset.sure) { h.splice(+b.dataset.del, 1); saveHist(h); openHistory(); } else { b.dataset.sure = 1; b.textContent = 'Poista?'; b.style.width = '84px'; } });
   $('history').hidden = false;
 }
-$('histB').onclick = openHistory;
-// Kompassin lupa uudelleen napauttamalla merkkiä (iOS vaatii napautuksen)
-$('srcB').onclick = async () => {
-  await askMotion();
-  setTimeout(() => toast(compassFresh() ? 'Kompassi toimii.' : 'Kompassilukemia ei tule. Tarkista: Asetukset → Apit → Safari → Liike ja suunta, ja lataa sivu uudelleen.', 4000), 1200);
-};
 $('hClose').onclick = () => $('history').hidden = true;
 $('locate').onclick = () => { follow = true; if (me) map.easeTo({ center: me.pos, zoom: Math.max(map.getZoom(), 15), duration: 600 }); else toast('Sijaintia ei vielä ole.'); };
 
