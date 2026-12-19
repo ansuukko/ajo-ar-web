@@ -564,6 +564,7 @@ const TILE_SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Ima
 const TILE_ROADS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}';
 const TILE_LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 const OSRM = 'https://router.project-osrm.org/route/v1/driving/';
+const OSRM2 = 'https://routing.openstreetmap.de/routed-car/route/v1/driving/';
 // Kartta rajattu Suomeen ja Ruotsiin: muualle ei ladata kuvia eikä haeta paikkoja
 const REGION = [10.5, 54.8, 32, 70.3];
 const inRegion = c => c[0] >= REGION[0] && c[0] <= REGION[2] && c[1] >= REGION[1] && c[1] <= REGION[3];
@@ -850,10 +851,21 @@ function addCurves(rt) {
 }
 async function fetchRoute(from, to, via) {
   const vs = !via ? [] : Array.isArray(via) ? via : [via];
-  const r = await fetch(`${OSRM}${from[0].toFixed(6)},${from[1].toFixed(6)};${vs.map(v => v.pos[0].toFixed(6) + ',' + v.pos[1].toFixed(6) + ';').join('')}${to[0].toFixed(6)},${to[1].toFixed(6)}?overview=full&geometries=geojson&steps=true&annotations=maxspeed`);
-  if (!r.ok) throw new Error('reitityspalvelu vastasi ' + r.status);
-  const j = await r.json();
-  if (j.code !== 'Ok' || !j.routes?.length) throw new Error('reittiä ei löytynyt');
+  const cs = `${from[0].toFixed(6)},${from[1].toFixed(6)};${vs.map(v => v.pos[0].toFixed(6) + ',' + v.pos[1].toFixed(6) + ';').join('')}${to[0].toFixed(6)},${to[1].toFixed(6)}`;
+  // Reitityspalvelu varapalvelimineen: jos nopeusrajoitustieto aiheuttaa virheen, yritetään ilman sitä
+  const tries = [[OSRM, '&annotations=maxspeed'], [OSRM2, '&annotations=maxspeed'], [OSRM, ''], [OSRM2, '']];
+  let j = null, err = null;
+  for (const [base, extra] of tries) {
+    const ac = new AbortController(), to2 = setTimeout(() => ac.abort(), 12000);
+    try {
+      const r = await fetch(`${base}${cs}?overview=full&geometries=geojson&steps=true${extra}`, { signal: ac.signal }); clearTimeout(to2);
+      const jj = await r.json().catch(() => null);
+      if (jj?.code === 'Ok' && jj.routes?.length) { j = jj; break; }
+      if (jj?.code === 'NoRoute' || jj?.code === 'NoSegment') { err = new Error('reittiä ei löytynyt (kohde tai sijainti ei ole tien lähellä)'); break; }
+      err = new Error('reitityspalvelu vastasi ' + r.status + (jj?.message ? ': ' + jj.message : ''));
+    } catch (e) { clearTimeout(to2); err = e.name === 'AbortError' ? new Error('reitityspalvelu ei vastannut ajoissa') : e; }
+  }
+  if (!j) throw err || new Error('reittiä ei löytynyt');
   const rt = buildRoute(j.routes[0]);
   let vk = 0; if (vs.length) rt.man.forEach(m => { if (m.arrive && m.d < rt.total - 60 && vs[vk]) { const v = vs[vk++]; Object.assign(m, { arrive: false, type: 'via', fuel: !!v.fuel, ang: 0, straight: true, lanes: null, text: (v.fuel ? 'Tankkaus: ' : 'Pysähdys: ') + v.name, spoken: (v.fuel ? 'Tankkausasema ' : 'Pysähdys ') + v.name }); } });
   fetchCameras(rt).catch(() => {});
