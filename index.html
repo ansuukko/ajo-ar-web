@@ -114,6 +114,12 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 .zl{color:var(--mut);font-size:13px;font-weight:700;margin-top:2px}
 .zb{margin-left:auto;display:flex;gap:8px}
 .zb button{width:48px;height:42px;border-radius:12px;background:rgba(255,255,255,.14);font:800 26px/1 Barlow,sans-serif;color:#fff}
+.seg{display:flex;gap:4px;background:rgba(255,255,255,.06);border-radius:12px;padding:3px}
+.seg button{flex:1;min-height:36px;border-radius:9px;font-weight:700;font-size:13px;color:var(--mut)}
+.seg button.on{background:rgba(255,255,255,.16);color:#fff}
+#chWrap{touch-action:none;user-select:none;-webkit-user-select:none}
+#chPan{width:100%;accent-color:#35d6ff}
+#chPan[hidden]{display:none}
 #ver2{color:rgba(255,255,255,.35);font-size:11px;text-align:center}
 /* Overlayt */
 .ov{position:absolute;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -154,6 +160,8 @@ body.driving .maplibregl-ctrl-bottom-right{display:none}
 .hi .acts{display:flex;gap:8px}
 .hi .rp{flex:1;min-height:46px;border-radius:14px;background:#3b2266;color:#e7d6ff;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
 .hi .rp svg{width:20px;height:20px}
+.hi .gr{flex:none;width:52px;border-radius:14px;background:#123447;color:var(--cy);display:grid;place-items:center}
+.hi .gr svg{width:22px;height:22px}
 .hi .del{flex:none;width:46px;border-radius:14px;background:rgba(255,255,255,.07);color:var(--mut)}
 .empty{color:var(--mut);text-align:center;padding:40px 20px}
 #toast{position:absolute;z-index:30;left:50%;transform:translateX(-50%);top:calc(16px + var(--sat));padding:10px 16px;border-radius:14px;background:#2a1418;border:1px solid #6b2a35;color:#ffd0d6;font-weight:700;max-width:calc(100% - 24px)}
@@ -791,40 +799,111 @@ function finish(manual) {
   $('doneB').onclick = stopNav;
 }
 // ================= Nopeusgraafi =================
-function speedChart(track, ghost) {
-  const W = 340, H = 196, L = 34, R = 10, T = 22, B = 26, pw = W - L - R, ph = H - T - B;
-  const ser = tr => { const a = (tr || []).filter(p => p.length > 3).map(p => [p[0], p[3] * 3.6]); return a.map((p, i) => { const w = a.slice(Math.max(0, i - 2), i + 3); return [p[0], w.reduce((s, q) => s + q[1], 0) / w.length]; }); };
-  const me = ser(track), gh = ser(ghost);
+function speedSeries(tr) {
+  const a = (tr || []).filter(p => p.length > 3).map(p => [p[0], p[3] * 3.6]);
+  return a.map((p, i) => { const w = a.slice(Math.max(0, i - 2), i + 3); return [p[0], w.reduce((s, q) => s + q[1], 0) / w.length]; });
+}
+function seriesAt(a, t) {
+  if (!a.length || t < a[0][0] - 3 || t > a[a.length - 1][0] + 3) return null;
+  let lo = 0, hi = a.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m][0] <= t) lo = m; else hi = m; }
+  const f = clamp((t - a[lo][0]) / ((a[hi][0] - a[lo][0]) || 1), 0, 1); return a[lo][1] + (a[hi][1] - a[lo][1]) * f;
+}
+const CW = 340, CH_ = 196, CL = 34, CR = 10, CT = 22, CB = 26;
+// view: {t0, t1, cursor}
+function speedChart(track, ghost, view) {
+  const pw = CW - CL - CR, ph = CH_ - CT - CB;
+  const me = speedSeries(track), gh = speedSeries(ghost);
   if (me.length < 2) return '<div class="info" style="text-align:center;padding:30px 0">Graafi piirtyy, kun ajoa on kertynyt muutama sekunti.</div>';
-  const tMax = Math.max(60, me[me.length - 1][0], gh.length ? Math.min(gh[gh.length - 1][0], me[me.length - 1][0] * 1.5) : 0);
-  const vTop = Math.max(...me.map(p => p[1]), ...gh.map(p => p[1]), 30), vs = vTop > 100 ? 40 : vTop > 50 ? 20 : 10, vMax = Math.ceil(vTop / vs) * vs;
-  const X = t => L + t / tMax * pw, Y = v => T + ph - v / vMax * ph;
-  const ts = [30, 60, 120, 300, 600, 900, 1800, 3600].find(s => tMax / s <= 6) || 7200;
+  const tEnd = me[me.length - 1][0];
+  const t0 = view ? view.t0 : 0, t1 = view ? view.t1 : Math.max(60, tEnd), span = t1 - t0;
+  const vis = a => { const o = []; for (let i = 0; i < a.length; i++) if (a[i][0] >= t0 && a[i][0] <= t1 || (a[i + 1] && a[i + 1][0] >= t0 && a[i][0] < t0) || (a[i - 1] && a[i - 1][0] <= t1 && a[i][0] > t1)) o.push(a[i]); return o; };
+  const vm = vis(me), vg = vis(gh);
+  const vTop = Math.max(30, ...vm.map(p => p[1]), ...vg.map(p => p[1])), vs = vTop > 100 ? 40 : vTop > 50 ? 20 : 10, vMax = Math.ceil(vTop / vs) * vs;
+  const X = t => CL + (t - t0) / span * pw, Y = v => CT + ph - clamp(v, 0, vMax) / vMax * ph;
+  const ts = [10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].find(s => span / s <= 6) || 7200;
   let g = '';
-  for (let v = 0; v <= vMax; v += vs) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,${v ? .08 : .25})"/><text x="${L - 6}" y="${Y(v) + 3.5}" text-anchor="end">${v}</text>`;
-  for (let t = 0; t <= tMax - ts * .4; t += ts) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${ts < 60 ? (t / 60).toFixed(1).replace('.', ',') : Math.round(t / 60)}</text>`;
-  const path = a => a.filter(p => p[0] <= tMax).map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
-  const line = path(me), last = me[me.length - 1];
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35d6ff" stop-opacity=".45"/><stop offset="1" stop-color="#35d6ff" stop-opacity="0"/></linearGradient></defs>${g}
-    <text x="${L - 6}" y="${T - 10}" text-anchor="end">km/h</text><text x="${W - R}" y="${H - 8}" text-anchor="end">min</text>
-    ${gh.length > 1 ? `<path d="${path(gh)}" fill="none" stroke="#b277ff" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
-    <path d="${line}L${X(last[0]).toFixed(1)} ${Y(0)}L${X(me[0][0]).toFixed(1)} ${Y(0)}Z" fill="url(#cg)"/>
-    <path d="${line}" fill="none" stroke="#35d6ff" stroke-width="2.5" stroke-linejoin="round"/>
-    <circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="#fff"/></svg>
+  for (let v = 0; v <= vMax; v += vs) g += `<line x1="${CL}" x2="${CW - CR}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,${v ? .08 : .25})"/><text x="${CL - 6}" y="${Y(v) + 3.5}" text-anchor="end">${v}</text>`;
+  for (let t = Math.ceil(t0 / ts) * ts; t <= t1 - span * .13; t += ts) g += `<line x1="${X(t)}" x2="${X(t)}" y1="${CT}" y2="${CT + ph}" stroke="rgba(255,255,255,.05)"/><text x="${X(t)}" y="${CH_ - 8}" text-anchor="middle">${ts < 60 ? fmtDur(t) : Math.round(t / 60)}</text>`;
+  const path = a => a.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('');
+  const line = path(vm), last = me[me.length - 1];
+  let cur = '';
+  if (view && view.cursor != null) {
+    const c = view.cursor, v = seriesAt(me, c), x = X(c);
+    cur = `<line x1="${x}" x2="${x}" y1="${CT}" y2="${CT + ph}" stroke="#fff" stroke-width="1.2"/>` + (v != null ? `<circle cx="${x}" cy="${Y(v)}" r="5" fill="#fff" stroke="#35d6ff" stroke-width="2"/>` : '');
+    const gv = seriesAt(gh, c); if (gv != null) cur += `<circle cx="${x}" cy="${Y(gv)}" r="4" fill="#b277ff"/>`;
+  }
+  return `<svg class="chart" viewBox="0 0 ${CW} ${CH_}"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35d6ff" stop-opacity=".45"/><stop offset="1" stop-color="#35d6ff" stop-opacity="0"/></linearGradient><clipPath id="cc"><rect x="${CL}" y="0" width="${pw}" height="${CH_}"/></clipPath></defs>${g}
+    <text x="${CL - 6}" y="${CT - 10}" text-anchor="end">km/h</text><text x="${CW - CR}" y="${CH_ - 8}" text-anchor="end">${ts < 60 ? 'aika' : 'min'}</text>
+    <g clip-path="url(#cc)">${vg.length > 1 ? `<path d="${path(vg)}" fill="none" stroke="#b277ff" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
+    ${vm.length > 1 ? `<path d="${line}L${X(vm[vm.length - 1][0]).toFixed(1)} ${Y(0)}L${X(vm[0][0]).toFixed(1)} ${Y(0)}Z" fill="url(#cg)"/><path d="${line}" fill="none" stroke="#35d6ff" stroke-width="2.5" stroke-linejoin="round"/>` : ''}
+    ${last[0] >= t0 && last[0] <= t1 && !(view && view.cursor != null) ? `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="#fff"/>` : ''}${cur}</g></svg>
     <div class="cleg"><span><i style="background:#35d6ff"></i>Sinä</span>${gh.length > 1 ? '<span><i style="background:#b277ff"></i>Ghost</span>' : ''}</div>`;
 }
+// Selattava graafinäkymä: rec = tallennettu ajo (historia) tai null = käynnissä oleva ajo
 let statsTimer = null;
-function showStats() {
+const SPANS = [[60, '1 min'], [300, '5 min'], [600, '10 min'], [1800, '30 min'], [3600, '60 min'], [0, 'Koko']];
+function showStats(rec) {
   clearInterval(statsTimer);
-  $('sheet').innerHTML = '<div class="grab"></div><div class="mh">Matkatiedot<button data-a="back">Takaisin</button></div><div id="stBody" style="display:grid;gap:8px"></div>';
-  const draw = () => {
-    const el = $('stBody');
-    if ($('menu').hidden || !nav || !el) { clearInterval(statsTimer); return; }
-    const t = (Date.now() - nav.start) / 1000;
-    el.innerHTML = `${speedChart(nav.track, nav.ghost?.track)}
-      <div class="info" style="text-align:center">Ajoaika ${fmtDur(t)} · ${fmtDist(nav.dist)} · ⌀ ${kmh(nav.dist / Math.max(1, t))} km/h · max ${kmh(nav.vmax)} km/h</div>`;
+  const live = !rec;
+  const st = { span: 0, end: null, cursor: null };
+  const data = () => live ? { track: nav.track, ghost: nav.ghost?.track, start: nav.start, total: (Date.now() - nav.start) / 1000 } : { track: rec.track, ghost: null, start: rec.date, total: rec.actual };
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">${live ? 'Matkatiedot' : esc(rec.name)}<button data-a="${live ? 'back' : 'close'}">${live ? 'Takaisin' : 'Sulje'}</button></div>
+    <div class="seg" id="chSeg">${SPANS.map(([s, l]) => `<button data-s="${s}">${l}</button>`).join('')}</div>
+    <div id="chWrap"></div>
+    <input type="range" id="chPan" min="0" max="1000" value="1000" aria-label="Selaa graafia">
+    <div class="info" id="chRead" style="text-align:center"></div>
+    <div class="info" style="text-align:center;font-size:12px;padding:0">Kosketa graafia nähdäksesi nopeuden. Nipistä zoomataksesi, liu'uta palkkia selataksesi.</div>`;
+  const wrap = $('chWrap'), pan = $('chPan');
+  const view = () => {
+    const d = data(), total = Math.max(1, d.total, (d.track?.length ? d.track[d.track.length - 1][0] : 0));
+    const span = st.span ? Math.min(st.span, Math.max(total, st.span)) : Math.max(60, total);
+    let end = st.end == null ? Math.max(span, total) : st.end;
+    end = clamp(end, span, Math.max(span, total));
+    return { d, total, t0: end - span, t1: end, span };
   };
-  draw(); statsTimer = setInterval(draw, 2000);
+  const render = () => {
+    if ($('menu').hidden || (live && !nav) || !$('chWrap')) { clearInterval(statsTimer); return; }
+    const v = view(), d = v.d;
+    wrap.innerHTML = speedChart(d.track, d.ghost, { t0: v.t0, t1: v.t1, cursor: st.cursor });
+    const canPan = v.total > v.span + 1; pan.hidden = !canPan;
+    if (canPan && document.activeElement !== pan) pan.value = Math.round((v.t1 - v.span) / (v.total - v.span) * 1000);
+    $('chSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.s === st.span));
+    const me = speedSeries(d.track);
+    if (st.cursor != null) {
+      const sp = seriesAt(me, st.cursor), gs = seriesAt(speedSeries(d.ghost), st.cursor);
+      $('chRead').innerHTML = `<b style="color:#fff">${fmtClock(new Date(d.start + st.cursor * 1000))}</b> · ajoa ${fmtDur(st.cursor)} · <b style="color:#35d6ff">${sp == null ? '–' : Math.round(sp)} km/h</b>${gs != null ? ` · ghost ${Math.round(gs)} km/h` : ''}`;
+    } else {
+      $('chRead').textContent = live ? `Ajoaika ${fmtDur(v.total)} · ${fmtDist(nav.dist)} · ⌀ ${kmh(nav.dist / Math.max(1, v.total))} km/h · max ${kmh(nav.vmax)} km/h`
+        : `Ajoaika ${fmtDur(rec.actual)} · ${fmtDist(rec.dist)} · ⌀ ${kmh(rec.avg)} km/h · max ${kmh(rec.max)} km/h`;
+    }
+  };
+  $('chSeg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; st.span = +b.dataset.s; st.end = null; render(); };
+  pan.oninput = () => { const v = view(); st.end = v.span + (v.total - v.span) * pan.value / 1000; if (pan.value >= 999) st.end = null; render(); };
+  // Kosketus: yksi sormi = lukema, kaksi sormea = zoom ja siirto
+  const pts = new Map(); let pinch = null;
+  const tAt = x => { const r = wrap.querySelector('svg')?.getBoundingClientRect(); if (!r) return null; const v = view(); const vx = (x - r.left) / r.width * CW; return clamp(v.t0 + (vx - CL) / (CW - CL - CR) * v.span, v.t0, v.t1); };
+  wrap.onpointerdown = e => {
+    wrap.setPointerCapture(e.pointerId); pts.set(e.pointerId, e.clientX);
+    if (pts.size === 2) { const [a, b] = [...pts.values()], v = view(); pinch = { dist: Math.abs(a - b) || 1, span: v.span, center: tAt((a + b) / 2), total: v.total }; st.cursor = null; }
+    else { st.cursor = tAt(e.clientX); }
+    render();
+  };
+  wrap.onpointermove = e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e.clientX);
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()], r = wrap.querySelector('svg').getBoundingClientRect();
+      const span = clamp(pinch.span * pinch.dist / (Math.abs(a - b) || 1), 20, Math.max(60, pinch.total));
+      const fx = (((a + b) / 2 - r.left) / r.width * CW - CL) / (CW - CL - CR);
+      st.span = span; st.end = pinch.center + (1 - fx) * span;
+      if (st.end >= pinch.total - 1) st.end = null;
+      render();
+    } else if (!pinch) { st.cursor = tAt(e.clientX); render(); }
+  };
+  wrap.onpointerup = wrap.onpointercancel = e => { pts.delete(e.pointerId); if (pts.size < 2 && pinch) { if (!pts.size) pinch = null; } };
+  wrap.onwheel = e => { e.preventDefault(); const v = view(), c = tAt(e.clientX) ?? (v.t0 + v.t1) / 2, f = e.deltaY > 0 ? 1.25 : .8, span = clamp(v.span * f, 20, Math.max(60, v.total)); st.span = span; st.end = c + (v.t1 - c) * span / v.span; render(); };
+  $('menu').hidden = false;
+  render();
+  if (live) statsTimer = setInterval(render, 2000);
 }
 // ================= Kolmen pisteen valikko =================
 const I = {
@@ -853,7 +932,7 @@ function openMenu() {
     const near = nav.remaining != null && nav.remaining < 400;
     it.push(near ? `<button class="mi okb" data-a="finish">${I.flag}Olen perillä, näytä tulos</button>` : `<button class="mi danger" data-a="stop">${I.stop}Lopeta ajo</button>`);
   }
-  it.push('<div id="ver2">v6 · graafi ja zoom</div>');
+  it.push('<div id="ver2">v7 · selattava graafi</div>');
   $('sheet').innerHTML = '<div class="grab"></div>' + it.join('');
   $('menu').hidden = false;
 }
@@ -876,8 +955,9 @@ $('sheet').onclick = async e => {
     if (nav) { zoomOff = clamp(zoomOff + st, -3, 1.5); localStorage.setItem('ajoar-zoom', zoomOff); $('zv').textContent = zoomLabel(); }
     else map.easeTo({ zoom: map.getZoom() + st * 2, duration: 300 });
   }
-  else if (a === 'stats') showStats();
+  else if (a === 'stats') showStats(null);
   else if (a === 'back') { clearInterval(statsTimer); openMenu(); }
+  else if (a === 'close') { clearInterval(statsTimer); closeMenu(); }
   else if (a === 'finish') { closeMenu(); finish(true); }
   else if (a === 'stop') {
     if (b.dataset.sure) { closeMenu(); stopNav(); }
@@ -896,8 +976,9 @@ function openHistory() {
     return `<div class="hi"><div class="top"><div class="tr${best ? ' best' : ''}"><svg viewBox="0 0 24 24" fill="currentColor">${best ? '<path d="M7 3h10v2h4v3a5 5 0 0 1-5 5h-.3A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h4V3Z"/>' : '<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v7h-2.5v-2h-9v2H5zm2.5 3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm9 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6ZM7.2 10h9.6l-1-3H8.2z"/>'}</svg></div>
       <div><strong>${esc(x.name)}</strong><div class="meta">${d.toLocaleDateString('fi-FI')} ${fmtClock(d)} · ${fmtDist(x.dist)} · ⌀ ${kmh(x.avg)} · max ${kmh(x.max)} km/h</div></div>
       <div class="tm"><b class="num">${fmtDur(x.actual)}</b><span>${Number(x.score) || 0} p</span></div></div>
-      <div class="acts"><button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Aja ghostia vastaan</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
+      <div class="acts">${x.track?.some(p => p.length > 3) ? `<button class="gr" data-g="${i}" aria-label="Nopeusgraafi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m6 15 4-5 4 3 5-7"/></svg></button>` : ''}<button class="rp" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>Aja ghostia vastaan</button><button class="del" data-del="${i}" aria-label="Poista ajo">✕</button></div></div>`;
   }).join('') : '<div class="empty">Ei vielä ajoja. Aja johonkin ja tallenna tulos, niin voit myöhemmin ajaa saman reitin omaa ghostiasi vastaan.</div>';
+  $('hlist').querySelectorAll('.gr').forEach(b => b.onclick = () => showStats(h[+b.dataset.g]));
   $('hlist').querySelectorAll('.rp').forEach(b => b.onclick = () => { const x = h[+b.dataset.i]; $('history').hidden = true; if (me && dist(me.pos, x.start) > 500) toast('Ghost lähti eri paikasta. Se toimii parhaiten, kun aloitat samasta kohdasta.', 5000); planTo({ name: x.name, sub: x.sub, pos: x.dest }, x); });
   $('hlist').querySelectorAll('.del').forEach(b => b.onclick = () => { if (b.dataset.sure) { h.splice(+b.dataset.del, 1); saveHist(h); openHistory(); } else { b.dataset.sure = 1; b.textContent = 'Poista?'; b.style.width = '84px'; } });
   $('history').hidden = false;
