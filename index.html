@@ -736,6 +736,7 @@ function onPos(p) {
   if ((course == null || isNaN(course) || speed < 1.5) && me && dist(me.pos, pos) > 4) course = bearing(me.pos, pos);
   if (course != null && isNaN(course)) course = null;
   me = { pos, acc: c.accuracy, speed: Math.max(0, speed || 0), course, t, cAt: compassFresh() ? compass : null, pt: performance.now() };
+  try { fuseFix(course, me.speed, c.accuracy); } catch {}
   try { autoCalTick(c.heading != null && !isNaN(c.heading) && c.heading >= 0 ? c.heading : null, me.speed, c.accuracy); } catch {}
   if (!nav && !freeMoving()) { puck.setLngLat(pos); }
   if (!puck._map) puck.addTo(map);
@@ -802,18 +803,47 @@ addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) { absS
 const compassFresh = () => compass != null && performance.now() - compassT < 1500;
 async function askMotion() {
   try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch {}
+  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch {}
 }
-// Liikkuessa suunta GPS:stä (luotettava autossa), kompassin muutos viimeisestä GPS-pisteestä antaa käännöksen heti ilman GPS:n viivettä.
-// Paikallaan suunta kompassista.
+// Kulkusuunta ajossa: GPS-suunta + gyroskooppi. Gyroskooppi (devicemotion) antaa auton kääntymisen heti 60 kertaa sekunnissa
+// ilman kompassin häiriöitä, ja GPS korjaa suunnan joka pisteellä. Gyron etumerkki ja yksikkö opitaan GPS:n käännöksistä,
+// joten puhelimen asennolla telineessä ei ole väliä. Paikallaan suunta kompassista.
+const fz = { F: null, gx: 0, gy: 0, gz: -9.8, yawAcc: 0, k: +localStorage.getItem('ajoar-gyrok') || 0, sxy: 0, sxx: 0, nTurn: 0, lastCourse: null, lastT: 0, lastMot: 0 };
+addEventListener('devicemotion', e => {
+  const g = e.accelerationIncludingGravity, r = e.rotationRate; if (!g || !r || r.alpha == null) return;
+  // painovoiman suunta suodatettuna (pystyakseli)
+  fz.gx += ((g.x || 0) - fz.gx) * .05; fz.gy += ((g.y || 0) - fz.gy) * .05; fz.gz += ((g.z || 0) - fz.gz) * .05;
+  const n = Math.hypot(fz.gx, fz.gy, fz.gz) || 1;
+  // pyörimisnopeus pystyakselin ympäri (alpha = z, beta = x, gamma = y)
+  const up = ((r.beta || 0) * fz.gx + (r.gamma || 0) * fz.gy + (r.alpha || 0) * fz.gz) / n;
+  const now = performance.now(), dt = fz.lastMot ? Math.min(.2, (now - fz.lastMot) / 1000) : 0; fz.lastMot = now;
+  fz.yawAcc += up * dt;
+  if (fz.k && fz.F != null && dt) fz.F = (fz.F + fz.k * up * dt + 360) % 360;
+}, true);
+function fuseFix(course, speed, acc) {
+  const now = performance.now();
+  if (course == null || speed < 3 || acc > 60) { fz.lastCourse = null; fz.yawAcc = 0; return; }
+  if (fz.lastCourse != null) {
+    const dt = (now - fz.lastT) / 1000;
+    if (dt > .3 && dt < 3) {
+      const gpsTurn = angDiff(fz.lastCourse, course), gyroTurn = fz.yawAcc;
+      if (Math.abs(gpsTurn) > 4 && Math.abs(gyroTurn) > .01) {
+        fz.sxy = fz.sxy * .9 + gpsTurn * gyroTurn; fz.sxx = fz.sxx * .9 + gyroTurn * gyroTurn; fz.nTurn++;
+        const k = fz.sxy / fz.sxx;
+        if (fz.nTurn >= 3 && Math.abs(k) > .3 && Math.abs(k) < 80) { fz.k = k; if (fz.nTurn % 5 === 3) try { localStorage.setItem('ajoar-gyrok', k.toFixed(3)); } catch {} }
+      }
+    }
+  }
+  fz.lastCourse = course; fz.lastT = now; fz.yawAcc = 0;
+  if (fz.F == null) fz.F = course;
+  else fz.F = (fz.F + angDiff(fz.F, course) * (fz.k ? .25 : .6) + 360) % 360;
+}
 function hdEst() {
   if (!me) return compassFresh() ? compass : 0;
   const moving = me.speed > 3 && me.acc < 60 && me.course != null && performance.now() - (me.pt || 0) < 4000;
-  if (moving) {
-    let h = me.course;
-    if (compassFresh() && me.cAt != null) h += clamp(angDiff(me.cAt, compass), -75, 75);
-    return (h + 360) % 360;
-  }
-  return compassFresh() ? compass : (me.course ?? 0);
+  if (moving && fz.F != null) return fz.F;
+  if (moving) return me.course;
+  return compassFresh() ? compass : (fz.F ?? me.course ?? 0);
 }
 const freeMoving = () => !!me && me.speed > 3 && me.acc < 60 && performance.now() - (me.pt || 0) < 4000;
 // Kulkusuunta: puhelimen kompassi, varalla GPS
@@ -1753,7 +1783,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v24 · sulava kääntyminen ajossa</div>`);
+  B.push(`<div id="ver2">v24b · gyro-suunta ajossa</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
