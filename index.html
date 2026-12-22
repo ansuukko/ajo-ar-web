@@ -552,6 +552,12 @@ body.searching #dialH,body.searching .grabh{display:none}
 #etaV .ap,.pstats .ap{font-size:.55em;font-weight:600;margin-left:3px;letter-spacing:0;opacity:.8}
 
 #remV.saved{color:#30d158;font-weight:600}
+
+.camM{cursor:pointer}.camM.user{background:#ff7a1a}
+.limg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.lim{min-height:44px;border-radius:12px;background:rgba(255,255,255,.08);font-weight:600;font-size:16px;color:#fff}
+.lim.on{background:#0a84ff}
+.lim[data-l="0"]{grid-column:span 1;font-size:12px}
 </style>
 </head>
 <body>
@@ -1679,16 +1685,17 @@ $('zSl').addEventListener('touchend', () => setTimeout(closeZoomSlider, 50));
 function goFree() { if (!nav || nav.done || nav.free || document.body.classList.contains('zooming')) return; nav.free = true; $('recB').hidden = false; }
 // Pitkä painallus kartalla asettaa kohteen (puhelimella painallus pohjassa, tietokoneella oikea painike)
 {
-  const cv = map.getCanvasContainer(); let lpT = null, lp0 = null;
+  const cv = map.getCanvasContainer(); let lpT = null, lp0 = null, lpFired = false;
   const cancel = () => { clearTimeout(lpT); lpT = null; };
   cv.addEventListener('touchstart', e => {
-    cancel(); if (e.touches.length !== 1 || nav) return;
+    cancel(); if (e.touches.length !== 1) return;
     const t = e.touches[0]; lp0 = [t.clientX, t.clientY];
-    lpT = setTimeout(() => { lpT = null; const r = cv.getBoundingClientRect(); pickPoint(map.unproject([lp0[0] - r.left, lp0[1] - r.top])); }, 550);
+    lpT = setTimeout(() => { lpT = null; lpFired = true; const r = cv.getBoundingClientRect(); pressSheet(map.unproject([lp0[0] - r.left, lp0[1] - r.top])); }, 550);
   }, { passive: true });
   cv.addEventListener('touchmove', e => { if (lpT && (e.touches.length > 1 || Math.hypot(e.touches[0].clientX - lp0[0], e.touches[0].clientY - lp0[1]) > 10)) cancel(); }, { passive: true });
-  cv.addEventListener('touchend', cancel); cv.addEventListener('touchcancel', cancel);
-  map.on('contextmenu', e => { if (!nav && !matchMedia('(pointer: coarse)').matches) pickPoint(e.lngLat); });
+  // sama kosketus avasi valikon: estetään sormen noston synteettinen klikkaus, ettei se osu juuri avautuneeseen valikkoon
+  cv.addEventListener('touchend', e => { if (lpFired) { lpFired = false; e.preventDefault(); } cancel(); }, { passive: false }); cv.addEventListener('touchcancel', () => { lpFired = false; cancel(); });
+  map.on('contextmenu', e => { if (!matchMedia('(pointer: coarse)').matches) pressSheet(e.lngLat); });
 }
 async function pickPoint(ll) {
   if (nav || mp) return;
@@ -1723,14 +1730,82 @@ async function fetchCameras(rt) {
     const mx = parseInt(el.tags?.maxspeed, 10);
     cams.push({ d: pr.d, pos: p, max: Number.isFinite(mx) ? mx : null });
   });
-  cams.sort((a, b) => a.d - b.d);
-  rt.cams = cams.filter((c, i) => !i || c.d - cams[i - 1].d > 40);
+  rt.camsRaw = cams; applyCams(rt);
+}
+// ----- Omat kameramuokkaukset: poisto (suunnittain), nopeusrajoitus, lisäys. Säilyvät ja vaikuttavat varoituksiin. -----
+const CAMK = 'ajoar-cams';
+const loadCamEd = () => { const e = LSget(CAMK, {}); return { del: e.del || [], add: e.add || [], max: e.max || [] }; };
+const saveCamEd = e => LSset(CAMK, e);
+const dirOk = (brg, b) => brg == null || Math.abs(angDiff(brg, b)) < 60;
+function applyCams(rt) {
+  if (!rt) return;
+  const ed = loadCamEd(), out = [];
+  (rt.camsRaw || []).forEach(c => {
+    const b = rt.brg(c.d);
+    if (ed.del.some(x => dist(x.pos, c.pos) < 30 && dirOk(x.brg, b))) return;
+    const mo = ed.max.find(x => dist(x.pos, c.pos) < 30);
+    out.push({ ...c, max: mo ? mo.max : c.max, brg: b });
+  });
+  ed.add.forEach(a => { const pr = rt.project(a.pos); if (pr.off > 35 || pr.d < 5) return; const b = rt.brg(pr.d); if (!dirOk(a.brg, b)) return; out.push({ d: pr.d, pos: a.pos, max: a.max ?? null, brg: b, user: true }); });
+  out.sort((a, b) => a.d - b.d);
+  rt.cams = out.filter((c, i) => !i || c.d - out[i - 1].d > 40);
   if (route === rt) showCams(rt);
+}
+const LIMS = [30, 40, 50, 60, 70, 80, 90, 100, 120];
+function camSheet(c) {
+  const ed = loadCamEd();
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">${c.user ? 'Oma nopeuskamera' : 'Nopeuskamera'}<button data-a="close">Sulje</button></div>
+    <div class="mpsec">Nopeusrajoitus</div>
+    <div class="limg">${LIMS.map(l => `<button class="lim${c.max === l ? ' on' : ''}" data-l="${l}">${l}</button>`).join('')}<button class="lim${c.max == null ? ' on' : ''}" data-l="0">Ei tietoa</button></div>
+    <div class="mpsec">Poista</div>
+    ${c.user ? '<button class="mi danger" id="camDelU">Poista oma kamera</button>' : `<button class="mi" id="camDelD">Poista vain tältä ajosuunnalta</button><button class="mi danger" id="camDelA">Poista kokonaan</button>`}`;
+  showSheet();
+  const done = msg => { applyCams(route); closeMenu(); toast(msg, 2500); };
+  $('sheet').querySelectorAll('[data-l]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); const l = +b.dataset.l || null, e2 = loadCamEd();
+    if (c.user) { const a = e2.add.find(x => dist(x.pos, c.pos) < 5); if (a) a.max = l; }
+    else { e2.max = e2.max.filter(x => dist(x.pos, c.pos) >= 30); e2.max.push({ pos: c.pos, max: l }); }
+    saveCamEd(e2); done(l ? `Kameran rajoitus: ${l} km/h` : 'Kameran rajoitus poistettu');
+  });
+  const del = brg => { const e2 = loadCamEd(); if (c.user) e2.add = e2.add.filter(x => dist(x.pos, c.pos) >= 5); else e2.del.push({ pos: c.pos, brg }); saveCamEd(e2); done('Kamera poistettu'); };
+  $('camDelU') && ($('camDelU').onclick = e => { e.stopPropagation(); del(null); });
+  $('camDelD') && ($('camDelD').onclick = e => { e.stopPropagation(); del(c.brg ?? null); });
+  $('camDelA') && ($('camDelA').onclick = e => { e.stopPropagation(); del(null); });
+  void ed;
+}
+function camAddSheet(pos) {
+  let brgDir = null;
+  if (route) { const pr = route.project(pos); if (pr.off < 40) brgDir = route.brg(pr.d); }
+  if (brgDir == null && me && dist(me.pos, pos) < 3000) brgDir = bearing(me.pos, pos);
+  let max = null, both = false;
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Lisää nopeuskamera<button data-a="close">Sulje</button></div>
+    <div class="mpsec">Nopeusrajoitus</div>
+    <div class="limg">${LIMS.map(l => `<button class="lim" data-l="${l}">${l}</button>`).join('')}<button class="lim on" data-l="0">Ei tietoa</button></div>
+    <div class="mpsec">Suunta</div>
+    <div class="seg" id="camDir"><button data-d="1" class="on">${route ? 'Reitin ajosuunta' : 'Tähän suuntaan'}</button><button data-d="2">Molemmat suunnat</button></div>
+    <button class="big prim" id="camAddOk">Lisää kamera</button>`;
+  showSheet();
+  const sh = $('sheet');
+  sh.querySelectorAll('[data-l]').forEach(b => b.onclick = e => { e.stopPropagation(); max = +b.dataset.l || null; sh.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', x === b)); });
+  sh.querySelectorAll('[data-d]').forEach(b => b.onclick = e => { e.stopPropagation(); both = b.dataset.d === '2'; sh.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('camAddOk').onclick = e => { e.stopPropagation(); const e2 = loadCamEd(); e2.add.push({ pos, brg: both || brgDir == null ? null : Math.round(brgDir), max }); saveCamEd(e2); applyCams(route); closeMenu(); toast(route && route.cams?.some(c => c.user && dist(c.pos, pos) < 5) ? 'Nopeuskamera lisätty' : 'Nopeuskamera lisätty. Se näkyy ja varoittaa reiteillä, jotka kulkevat siitä.', 3000); };
+}
+function pressSheet(ll) {
+  const pos = [+ll.lng.toFixed(6), +ll.lat.toFixed(6)];
+  if (!inRegion(pos)) { toast('Kohta voi olla vain Suomessa tai Ruotsissa.'); return; }
+  try { navigator.vibrate?.(30); } catch {}
+  if (nav || mp || pendingStop || pendingSlot != null || pendingGroup) { if (nav) camAddSheet(pos); else pickPoint(ll); return; }
+  $('sheet').innerHTML = `<div class="grab"></div><div class="mh">Valittu kohta<button data-a="close">Sulje</button></div>
+    <button class="mi" id="lpGo">${IC.flag}Aja tänne</button>
+    <button class="mi" id="lpCam">${I.cam}Lisää nopeuskamera tähän</button>`;
+  showSheet();
+  $('lpGo').onclick = e => { e.stopPropagation(); closeMenu(); pickPoint(ll); };
+  $('lpCam').onclick = e => { e.stopPropagation(); camAddSheet(pos); };
 }
 let camMarkers = [];
 function showCams(rt) {
   camMarkers.forEach(m => m.remove()); camMarkers = [];
-  (rt?.cams || []).forEach(c => { const el = document.createElement('div'); el.className = 'camM'; el.innerHTML = I.cam + (c.max ? `<b>${c.max}</b>` : ''); camMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(c.pos).addTo(map)); });
+  (rt?.cams || []).forEach(c => { const el = document.createElement('div'); el.className = 'camM' + (c.user ? ' user' : ''); el.innerHTML = I.cam + (c.max ? `<b>${c.max}</b>` : ''); el.addEventListener('click', e => { e.stopPropagation(); camSheet(c); }); camMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(c.pos).addTo(map)); });
 }
 function camCheck() {
   const chip = $('camChip');
@@ -1783,7 +1858,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v24b · gyro-suunta ajossa</div>`);
+  B.push(`<div id="ver2">v25 · kameroiden muokkaus</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
