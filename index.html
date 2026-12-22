@@ -1858,7 +1858,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v25 · kameroiden muokkaus</div>`);
+  B.push(`<div id="ver2">v25b · keskitys palatessa</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -3411,6 +3411,13 @@ let hiddenAt = 0;
 function onHide() { hiddenAt = Date.now(); navSave.save(true); }
 function onShow() {
   const gap = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+  // Palattaessa toisesta sovelluksesta kartta keskittyy taas omaan sijaintiin
+  if (nav && !nav.done) { nav.free = false; nav.z = null; $('recB').hidden = true; }
+  else if (!route && !document.body.classList.contains('searching')) {
+    follow = true;
+    navigator.geolocation?.getCurrentPosition(onPos, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+    if (me) map.easeTo({ center: me.pos, duration: 500 });
+  }
   if (!nav || nav.done) return;
   if (gap > 2500) {
     try { speechSynthesis.cancel(); } catch {}
