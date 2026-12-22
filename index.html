@@ -735,19 +735,22 @@ function onPos(p) {
   if (me && (speed == null || isNaN(speed))) { const dt = (t - me.t) / 1000; speed = dt > 0 ? dist(me.pos, pos) / dt : 0; }
   if ((course == null || isNaN(course) || speed < 1.5) && me && dist(me.pos, pos) > 4) course = bearing(me.pos, pos);
   if (course != null && isNaN(course)) course = null;
-  me = { pos, acc: c.accuracy, speed: Math.max(0, speed || 0), course, t };
+  me = { pos, acc: c.accuracy, speed: Math.max(0, speed || 0), course, t, cAt: compassFresh() ? compass : null, pt: performance.now() };
   try { autoCalTick(c.heading != null && !isNaN(c.heading) && c.heading >= 0 ? c.heading : null, me.speed, c.accuracy); } catch {}
-  if (!nav) { puck.setLngLat(pos); puck.setRotation(heading()); }
+  if (!nav && !freeMoving()) { puck.setLngLat(pos); }
   if (!puck._map) puck.addTo(map);
   $('status').hidden = !!nav || !!route; $('status').classList.remove('err');
   $('status').textContent = `Sijainti löytyi (±${Math.round(c.accuracy)} m). Hae kohde tai paina karttaa pitkään.`;
   if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15 }); renderDial(); setTimeout(() => { try { tryResumeNav(); } catch {} }, 300); }
-  else if (!nav && follow && !route) map.easeTo({ center: pos, duration: 600 });
+  else if (!nav && follow && !route && !freeMoving()) map.easeTo({ center: pos, duration: 600 });
   if (nav) navUpdate();
 }
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const LOC_HELP = IS_IOS ? 'iPhone: Asetukset → Safari → Sijainti' : 'Android: napauta osoiterivin lukkokuvaketta → Luvat → Sijainti, ja varmista että puhelimen sijainti on päällä';
+const CMP_HELP = IS_IOS ? 'Kompassilukemia ei tule. Tarkista: Asetukset → Apit → Safari → Liike ja suunta, ja lataa sivu uudelleen.' : 'Kompassilukemia ei tule. Tarkista osoiterivin lukkokuvakkeesta → Sivuston asetukset → Liikeanturit, että ne on sallittu, ja lataa sivu uudelleen. Sivun pitää olla https-osoitteessa.';
 function onPosErr(e) {
   $('status').hidden = false; $('status').classList.add('err');
-  $('status').textContent = e.code === 1 ? 'Sijainti on estetty. Salli sijainti selaimen asetuksista (iPhone: Asetukset → Safari → Sijainti).' : 'Sijaintia ei saatu: ' + e.message;
+  $('status').textContent = e.code === 1 ? 'Sijainti on estetty. Salli sijainti selaimen asetuksista (' + LOC_HELP + ').' : 'Sijaintia ei saatu: ' + e.message;
 }
 if ('geolocation' in navigator && !new URLSearchParams(location.search).get('seuraa')) navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 else onPosErr({ code: 0, message: 'selain ei tue sijaintia' });
@@ -776,16 +779,43 @@ function autoCalTick(gpsCourse, speed, acc) {
   if (cmpOff !== old) { compass = ((compassRaw + cmpOff) % 360 + 360) % 360; localStorage.setItem('ajoar-cmpoff', cmpOff); }
   if (autoCal.n === 1 && Math.abs(cmpOff - old) >= 3) toast(`Kompassi kalibroitiin automaattisesti (${cmpOff > 0 ? '+' : ''}${cmpOff}°)`, 2500);
 }
+// Android: absoluuttisesta alpha/beta/gamma-kulmasta kallistuskorjattu suunta. Pystyssä (esim. autotelineessä)
+// käytetään puhelimen takaosan suuntaa, joka ei riipu näytön kierrosta; vaakatasossa yläreunan suuntaa + näytön kierto.
+let absSeen = false;
+function setCompassAbs(e) {
+  if (e.alpha == null) return;
+  const d = Math.PI / 180, a = e.alpha * d, b = (e.beta || 0) * d, g = (e.gamma || 0) * d;
+  const tiltCos = Math.cos(b) * Math.cos(g);
+  if (Math.abs(tiltCos) < .7) {
+    const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+    const vx = -cA * sG - sA * sB * cG, vy = -sA * sG + cA * sB * cG;
+    const h = (Math.atan2(vx, vy) / d + 360) % 360;
+    compassRaw = h; compass = ((h + cmpOff) % 360 + 360) % 360; compassT = performance.now();
+  } else setCompass(360 - e.alpha);
+}
 function onOrient(e) {
   if (e.webkitCompassHeading != null && e.webkitCompassHeading >= 0) setCompass(e.webkitCompassHeading);
-  else if (e.absolute && e.alpha != null) setCompass(360 - e.alpha);
+  else if (e.absolute && !absSeen) setCompassAbs(e);
 }
 addEventListener('deviceorientation', onOrient, true);
-addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) setCompass(360 - e.alpha); }, true);
+addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) { absSeen = true; setCompassAbs(e); } }, true);
 const compassFresh = () => compass != null && performance.now() - compassT < 1500;
 async function askMotion() {
   try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch {}
 }
+// Liikkuessa suunta GPS:stä (luotettava autossa), kompassin muutos viimeisestä GPS-pisteestä antaa käännöksen heti ilman GPS:n viivettä.
+// Paikallaan suunta kompassista.
+function hdEst() {
+  if (!me) return compassFresh() ? compass : 0;
+  const moving = me.speed > 3 && me.acc < 60 && me.course != null && performance.now() - (me.pt || 0) < 4000;
+  if (moving) {
+    let h = me.course;
+    if (compassFresh() && me.cAt != null) h += clamp(angDiff(me.cAt, compass), -75, 75);
+    return (h + 360) % 360;
+  }
+  return compassFresh() ? compass : (me.course ?? 0);
+}
+const freeMoving = () => !!me && me.speed > 3 && me.acc < 60 && performance.now() - (me.pt || 0) < 4000;
 // Kulkusuunta: puhelimen kompassi, varalla GPS
 function heading() {
   if (compassFresh()) return compass;
@@ -1173,13 +1203,14 @@ function frame(now) {
     brgT = route.brg(nav.pd + Math.max(4, f.v * .6), 5);
   } else {
     // Reitin ulkopuolella: jatketaan kulkusuuntaan
-    pos = local(f.pos, heading(), 0, f.v * age);
-    brgT = heading();
+    const h = hdEst();
+    pos = local(f.pos, h, 0, f.v * age);
+    brgT = h;
   }
-  // Nuolen ja kartan suunta suoraan puhelimen kompassista (nopea), muuten reitin suunta
-  const useCompass = compassFresh();
-  if (useCompass) brgT = compass;
-  nav.hd = nav.hd == null ? brgT : (nav.hd + angDiff(nav.hd, brgT) * Math.min(1, dt * (useCompass ? 10 : 4)) + 360) % 360;
+  // Reitillä suunta tulee reitistä (ei heilu autossa kompassin häiriöistä). Paikallaan reitin alussa tai sivussa: kompassi.
+  const useCompass = f.off >= 35 ? compassFresh() : (f.v < 1 && nav.pd < 15 && compassFresh());
+  if (useCompass && f.v < 1) brgT = compass;
+  nav.hd = nav.hd == null ? brgT : (nav.hd + angDiff(nav.hd, brgT) * Math.min(1, dt * 7) + 360) % 360;
   nav.lastSrc = useCompass;
   const d3 = mode === 'd3', zT = Math.min(18.2, (d3 ? clamp(16.9 - f.v * .03, 15.7, 16.9) : clamp(15.3 - f.v * .025, 14, 15.3)) + zoomOff);
   nav.z = nav.z == null ? zT : nav.z + (zT - nav.z) * Math.min(1, dt * .8);
@@ -1196,6 +1227,26 @@ function frame(now) {
   }
 }
 requestAnimationFrame(frame);
+// Ilman reittiä: nuoli kääntyy sulavasti joka ruudulla, ja ajaessa kartta seuraa kulkusuuntaa (kuten navigoinnissa)
+const free = { hd: null, pos: null, last: performance.now(), up: false };
+function freeFrame(now) {
+  requestAnimationFrame(freeFrame);
+  const dt = Math.min(.1, (now - free.last) / 1000); free.last = now;
+  if (nav || !me || document.hidden) { free.pos = null; return; }
+  const h = hdEst();
+  free.hd = free.hd == null ? h : (free.hd + angDiff(free.hd, h) * Math.min(1, dt * 7) + 360) % 360;
+  puck.setRotation(free.hd);
+  if (freeMoving()) {
+    const age = Math.min(2, (now - me.pt) / 1000 + .8), target = local(me.pos, me.course ?? free.hd, 0, me.speed * age);
+    free.pos = free.pos ? [free.pos[0] + (target[0] - free.pos[0]) * Math.min(1, dt * 4), free.pos[1] + (target[1] - free.pos[1]) * Math.min(1, dt * 4)] : me.pos.slice();
+    puck.setLngLat(free.pos);
+    if (follow && !route && !mapTouch && $('menu').hidden) { map.jumpTo({ center: free.pos, bearing: free.hd }); free.up = true; }
+  } else {
+    free.pos = null;
+    if (free.up) { free.up = false; puck.setLngLat(me.pos); }
+  }
+}
+requestAnimationFrame(freeFrame);
 async function reroute() {
   nav.lastReroute = Date.now(); say('Lasketaan uusi reitti.'); $('bText').textContent = 'Lasketaan uutta reittiä…';
   try { const keep = route.duration; route = await fetchRoute(me.pos, dest.pos, nav.vias?.length ? nav.vias : null); nav.hasProj = false; nav.pd = null; nav.fix = null; nav.announced.clear(); nav.offCount = 0; void keep; navUpdate(); }
@@ -1702,7 +1753,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v23c · aikaa säästetty</div>`);
+  B.push(`<div id="ver2">v24 · sulava kääntyminen ajossa</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -1821,7 +1872,7 @@ function openCompass() {
     const ok = compassFresh();
     $('cmpH').textContent = ok ? Math.round(compass) + '°' : '–';
     $('cmpN').style.transform = `rotate(${ok ? -compass : 0}deg)`;
-    $('cmpS').textContent = ok ? 'Kompassi toimii. Pohjoinen näkyy punaisella.' : 'Kompassilukemia ei tule. Tarkista: Asetukset → Apit → Safari → Liike ja suunta, ja lataa sivu uudelleen.';
+    $('cmpS').textContent = ok ? 'Kompassi toimii. Pohjoinen näkyy punaisella.' : CMP_HELP;
   }, 150);
 }
 const closeMenu = () => {
@@ -1863,7 +1914,7 @@ $('sheet').onclick = async e => {
   else if (a === 'cmp') { await askMotion(); openCompass(); }
   else if (a === 'cmpOld') {
     await askMotion(); b.querySelector('.v').textContent = 'tarkistetaan…';
-    setTimeout(() => { const ok = compassFresh(); b.querySelector('.v').textContent = ok ? 'käytössä' : 'ei käytössä (GPS-suunta)'; if (!ok) toast('Kompassilukemia ei tule. Tarkista: Asetukset → Apit → Safari → Liike ja suunta, ja lataa sivu uudelleen.', 5000); }, 1200);
+    setTimeout(() => { const ok = compassFresh(); b.querySelector('.v').textContent = ok ? 'käytössä' : 'ei käytössä (GPS-suunta)'; if (!ok) toast(CMP_HELP, 5000); }, 1200);
   } else if (a === 'hist') { closeMenu(); openHistory(); }
   else if (a === 'stats') showStats(null);
   else if (a === 'back') { clearInterval(statsTimer); openMenu(); }
@@ -3225,7 +3276,7 @@ if (QS.get('seuraa')) viewerMode(QS.get('seuraa'));
 
 // v22d: iOS-kotiruututilassa näkymä voi jäädä lyhyeksi (tumma kaista alareunaan) – venytetään koko näytön korkuiseksi
 function fixAppHeight() {
-  const sa = (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  const sa = IS_IOS && (navigator.standalone || matchMedia('(display-mode: standalone)').matches);
   const app = document.getElementById('app'); if (!app) return;
   if (!sa) { app.style.height = ''; app.style.bottom = ''; return; }
   const land = matchMedia('(orientation: landscape)').matches;
