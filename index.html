@@ -558,6 +558,8 @@ body.searching #dialH,body.searching .grabh{display:none}
 .lim{min-height:44px;border-radius:12px;background:rgba(255,255,255,.08);font-weight:600;font-size:16px;color:#fff}
 .lim.on{background:#0a84ff}
 .lim[data-l="0"]{grid-column:span 1;font-size:12px}
+
+body:not(.driving) .maplibregl-ctrl-bottom-right{right:72px}
 </style>
 </head>
 <body>
@@ -746,7 +748,7 @@ function onPos(p) {
   try { fuseFix(course, me.speed, c.accuracy); } catch {}
   try { autoCalTick(c.heading != null && !isNaN(c.heading) && c.heading >= 0 ? c.heading : null, me.speed, c.accuracy); } catch {}
   if (!nav && !freeMoving()) { puck.setLngLat(pos); }
-  if (!puck._map) puck.addTo(map);
+  if (!puck._map) { puck.setLngLat(pos); puck.addTo(map); } // sijainti aina ennen lisäystä (muuten kartta jumittuu, jos ensimmäinen piste tulee liikkeessä)
   $('status').hidden = !!nav || !!route; $('status').classList.remove('err');
   $('status').textContent = `Sijainti löytyi (±${Math.round(c.accuracy)} m). Hae kohde tai paina karttaa pitkään.`;
   if (firstFix) { firstFix = false; map.jumpTo({ center: pos, zoom: 15 }); renderDial(); setTimeout(() => { try { tryResumeNav(); } catch {} }, 300); }
@@ -1283,7 +1285,8 @@ function freeFrame(now) {
   if (nav || !me || document.hidden) { free.pos = null; return; }
   const h = hdEst();
   free.hd = free.hd == null ? h : (free.hd + angDiff(free.hd, h) * Math.min(1, dt * 7) + 360) % 360;
-  puck.setRotation(free.hd);
+  if (!puck._map || !puck.getLngLat?.()) return;
+  if (Number.isFinite(free.hd)) puck.setRotation(free.hd); else free.hd = null;
   if (freeMoving()) {
     const age = Math.min(2, (now - me.pt) / 1000 + .8), target = local(me.pos, me.course ?? free.hd, 0, me.speed * age);
     free.pos = free.pos ? [free.pos[0] + (target[0] - free.pos[0]) * Math.min(1, dt * 4), free.pos[1] + (target[1] - free.pos[1]) * Math.min(1, dt * 4)] : me.pos.slice();
@@ -1874,7 +1877,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v25c · GPS-vahti</div>`);
+  B.push(`<div id="ver2">v25d · käynnistyskorjaus</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
