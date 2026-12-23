@@ -667,7 +667,7 @@ let mode = 'd3';
 let voiceMode = +(localStorage.getItem('ajoar-voicemode') ?? (localStorage.getItem('ajoar-voice') === '0' ? 0 : 2)); // 0 pois, 1 vain nopeuskamerat ja varoitukset, 2 kaikki
 const VOICE_LABELS = ['Pois', 'Vain nopeuskamerat', 'Kaikki'];
 let follow = true;
-let mapTouch = false;
+let mapTouch = false, resetMapTouch = () => { mapTouch = false; };
 let pendingSlot = null; // pikavalinta, johon seuraava valittu kohde tallennetaan
 let pendingGroup = false; // yhteisajo luodaan heti, kun kohde on valittu
 let othersCars = [];
@@ -736,6 +736,7 @@ const turnMarker = new maplibregl.Marker({ element: turnEl, rotationAlignment: '
 // ================= Sijainti ja kompassi =================
 let firstFix = true;
 function onPos(p) {
+  lastFixT = performance.now();
   const c = p.coords, pos = [c.longitude, c.latitude], t = p.timestamp || Date.now();
   let speed = c.speed, course = c.heading;
   if (me && (speed == null || isNaN(speed))) { const dt = (t - me.t) / 1000; speed = dt > 0 ? dist(me.pos, pos) / dt : 0; }
@@ -759,7 +760,18 @@ function onPosErr(e) {
   $('status').hidden = false; $('status').classList.add('err');
   $('status').textContent = e.code === 1 ? 'Sijainti on estetty. Salli sijainti selaimen asetuksista (' + LOC_HELP + ').' : 'Sijaintia ei saatu: ' + e.message;
 }
-if ('geolocation' in navigator && !new URLSearchParams(location.search).get('seuraa')) navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+// Sijainnin seuranta. iOS lopettaa joskus seurannan hiljaa (esim. toisesta sovelluksesta palatessa):
+// vahtikoira käynnistää sen uudelleen, jos pisteitä ei ole tullut hetkeen.
+let geoWatch = null, lastFixT = 0, geoRestartT = 0;
+function startGeo(force) {
+  if (!('geolocation' in navigator) || new URLSearchParams(location.search).get('seuraa')) return;
+  const now = performance.now(); if (!force && now - geoRestartT < 8000) return; geoRestartT = now;
+  try { if (geoWatch != null) navigator.geolocation.clearWatch(geoWatch); } catch {}
+  geoWatch = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  navigator.geolocation.getCurrentPosition(onPos, () => {}, { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 });
+}
+setInterval(() => { if (document.visibilityState === 'visible' && lastFixT && performance.now() - lastFixT > 10000) startGeo(); }, 4000);
+if ('geolocation' in navigator && !new URLSearchParams(location.search).get('seuraa')) startGeo(true);
 else onPosErr({ code: 0, message: 'selain ei tue sijaintia' });
 
 // Kompassi: iPhonessa webkitCompassHeading, Androidissa absoluuttinen alpha. Korjataan näytön asennolla.
@@ -1229,7 +1241,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now;
   if (!nav || nav.done || !route || !nav.fix) return;
-  const f = nav.fix, tunnel = now - f.t > 6000 && f.off < 35 && f.v > 3, age = Math.min((now - f.t) / 1000 + LEAD, tunnel ? 150 : 3);
+  const f = nav.fix, tunnel = !nav.gapFix && now - f.t > 6000 && f.off < 35 && f.v > 3, age = nav.gapFix ? 0 : Math.min((now - f.t) / 1000 + LEAD, tunnel ? 150 : 3);
   if (tunnel !== !!nav.tunnel) { nav.tunnel = tunnel; $('tunChip').hidden = !tunnel; }
   let pos, brgT;
   if (f.off < 35) {
@@ -1676,10 +1688,14 @@ $('zSl').addEventListener('touchend', () => setTimeout(closeZoomSlider, 50));
 }));
 {
   const cv = map.getCanvasContainer(); let p0 = null, nT = 0;
-  cv.addEventListener('pointerdown', e => { nT++; mapTouch = true; p0 = p0 || [e.clientX, e.clientY]; if (nT > 1) goFree(); });
-  cv.addEventListener('pointermove', e => { if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8) goFree(); });
-  const up = () => { nT = Math.max(0, nT - 1); if (!nT) { mapTouch = false; p0 = null; } };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  // Kartalla olevat sormet seurataan tunnisteittain ja nosto kuunnellaan koko ikkunasta: jos sormi nousee muun
+  // elementin päällä (esim. Keskitä-nappi), kosketus ei jää "päälle" ja estä keskitystä.
+  const act = new Set();
+  cv.addEventListener('pointerdown', e => { act.add(e.pointerId); nT = act.size; mapTouch = true; p0 = p0 || [e.clientX, e.clientY]; if (nT > 1) goFree(); });
+  cv.addEventListener('pointermove', e => { if (p0 && act.has(e.pointerId) && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8) goFree(); });
+  const up = e => { act.delete(e.pointerId); nT = act.size; if (!nT) { mapTouch = false; p0 = null; } };
+  addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+  resetMapTouch = () => { act.clear(); nT = 0; mapTouch = false; p0 = null; };
   cv.addEventListener('wheel', () => goFree(), { passive: true });
 }
 function goFree() { if (!nav || nav.done || nav.free || document.body.classList.contains('zooming')) return; nav.free = true; $('recB').hidden = false; }
@@ -1713,7 +1729,7 @@ async function pickPoint(ll) {
   planTo({ name, sub, pos });
 }
 $('goNow').onclick = goNow;
-$('recB').onclick = () => { if (nav) { nav.free = false; nav.z = null; } $('recB').hidden = true; };
+$('recB').onclick = () => { resetMapTouch(); if (nav) { nav.free = false; nav.z = null; } $('recB').hidden = true; if (!lastFixT || performance.now() - lastFixT > 5000) { startGeo(true); toast('Haetaan GPS-sijaintia…', 2000); } if (nav && !nav.fix && me) map.easeTo({ center: me.pos, duration: 400 }); };
 
 // ================= Nopeuskamerat (OpenStreetMap) =================
 async function fetchCameras(rt) {
@@ -1858,7 +1874,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v25b · keskitys palatessa</div>`);
+  B.push(`<div id="ver2">v25c · GPS-vahti</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -2065,7 +2081,7 @@ function openHistory() {
   $('history').hidden = false;
 }
 $('hClose').onclick = () => $('history').hidden = true;
-$('locate').onclick = () => { follow = true; if (me) map.easeTo({ center: me.pos, zoom: Math.max(map.getZoom(), 15), duration: 600 }); else toast('Sijaintia ei vielä ole.'); };
+$('locate').onclick = () => { resetMapTouch(); follow = true; if (!lastFixT || performance.now() - lastFixT > 5000) startGeo(true); if (me) map.easeTo({ center: me.pos, zoom: Math.max(map.getZoom(), 15), duration: 600 }); else toast('Sijaintia ei vielä ole.'); };
 
 // ================= Silmukka =================
 // ================= Profiili, vieras ja automallit =================
@@ -3408,21 +3424,21 @@ const navSave = {
 };
 setInterval(() => navSave.save(), 5000);
 let hiddenAt = 0;
-function onHide() { hiddenAt = Date.now(); navSave.save(true); }
+function onHide() { hiddenAt = Date.now(); navSave.save(true); resetMapTouch(); }
 function onShow() {
   const gap = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
   // Palattaessa toisesta sovelluksesta kartta keskittyy taas omaan sijaintiin
   if (nav && !nav.done) { nav.free = false; nav.z = null; $('recB').hidden = true; }
   else if (!route && !document.body.classList.contains('searching')) {
     follow = true;
-    navigator.geolocation?.getCurrentPosition(onPos, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+    startGeo(true);
     if (me) map.easeTo({ center: me.pos, duration: 500 });
   }
   if (!nav || nav.done) return;
   if (gap > 2500) {
     try { speechSynthesis.cancel(); } catch {}
-    nav.gapFix = true; nav.fix = null; nav.tunnel = false; $('tunChip').hidden = true;
-    navigator.geolocation?.getCurrentPosition(onPos, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+    nav.gapFix = true; nav.tunnel = false; $('tunChip').hidden = true;
+    startGeo(true);
     if (mp?.client?.connected) { try { mpSelf(); } catch {} } else if (mp?.client) { try { mp.client.reconnect(); } catch {} }
   }
 }
