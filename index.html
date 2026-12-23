@@ -1893,7 +1893,7 @@ function openMenu() {
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v27 · liity toisen matkalle</div>`);
+  B.push(`<div id="ver2">v27b · salatut liittymispyynnöt</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -3478,43 +3478,58 @@ async function tryResumeNav() {
 }
 
 // ----- Aktiiviset ajajat: haku, liittymispyyntö ja hyväksyntä -----
-// Näkyvyys vain, jos ajaja on sallinut sen asetuksista. Julkaistaan VAIN käyttäjänimi (ei sijaintia, reittiä eikä määränpäätä).
-// Määränpää lähetetään pyytäjälle vasta, kun ajaja hyväksyy pyynnön.
+// Näkyvyys vain, jos ajaja on sallinut sen asetuksista. Julkaistaan vain käyttäjänimi ja julkinen salausavain.
+// Pyyntö ja vastaus salataan päästä päähän (ECDH P-256 + AES-GCM, selaimen WebCrypto): pyytäjän nimi ja
+// hyväksytty määränpää aukeavat vain ajajan ja pyytäjän laitteilla. Avaimet luodaan joka kerta uusina.
 let actVisible = localStorage.getItem('ajoar-actvis') === '1';
-const act = { c: null, on: false, reqs: [], pend: null, timer: 0 };
+const act = { c: null, on: false, reqs: [], pend: null, timer: 0, kp: null, pk: '' };
 const ACT = id => `ajoar/v1/act/${id}`, REQ = id => `ajoar/v1/req/${id}`, RESP = id => `ajoar/v1/resp/${id}`;
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const EC = { name: 'ECDH', namedCurve: 'P-256' };
+const genKp = () => crypto.subtle.generateKey(EC, true, ['deriveKey']);
+const expPk = async kp => b64(await crypto.subtle.exportKey('raw', kp.publicKey));
+async function sharedKey(priv, pkB64) { const pub = await crypto.subtle.importKey('raw', unb64(pkB64), EC, false, []); return crypto.subtle.deriveKey({ name: 'ECDH', public: pub }, priv, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+async function seal(key, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj))); return { iv: b64(iv), ct: b64(ct) }; }
+async function open_(key, m) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(m.iv) }, key, unb64(m.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
 async function actConn(will) {
   if (act.c?.connected) return act.c;
   await loadMqtt();
-  for (const b of BROKERS) { try { act.c = await connectBroker(b, will); act.c.on('message', actMsg); return act.c; } catch {} }
+  for (const b of BROKERS) { try { act.c = await connectBroker(b, will); act.c.on('message', (t, m) => { actMsg(t, m).catch(() => {}); }); return act.c; } catch {} }
   throw new Error('ei yhteyttä');
 }
 async function actStart() {
   if (!actVisible || !nav || nav.mp || act.on) return;
+  if (!crypto?.subtle) return;
   act.on = true;
   try {
+    act.kp = await genKp(); act.pk = await expPk(act.kp);
     const c = await actConn({ topic: ACT(MYID), payload: '', qos: 1, retain: true });
     c.subscribe(REQ(MYID), { qos: 1 });
-    const pub = () => { if (act.on && c.connected) c.publish(ACT(MYID), JSON.stringify({ name: profName(), t: Date.now() }), { qos: 1, retain: true }); };
+    const pub = () => { if (act.on && c.connected) c.publish(ACT(MYID), JSON.stringify({ name: profName(), t: Date.now(), pk: act.pk }), { qos: 1, retain: true }); };
     pub(); clearInterval(act.timer); act.timer = setInterval(pub, 30000);
   } catch { act.on = false; }
 }
 function actStop() {
   clearInterval(act.timer); act.reqs = []; $('joinReq').hidden = true;
   if (act.on && act.c?.connected) { act.c.publish(ACT(MYID), '', { qos: 1, retain: true }); try { act.c.unsubscribe(REQ(MYID)); } catch {} }
-  act.on = false;
+  act.on = false; act.kp = null; act.pk = '';
   if (!act.pend) setTimeout(() => { if (!act.on && !act.pend) { try { act.c?.end(); } catch {} act.c = null; } }, 800);
 }
-function actMsg(tp, msg) {
+async function actMsg(tp, msg) {
   let j = null; try { j = JSON.parse(msg.toString() || 'null'); } catch {}
-  if (tp === REQ(MYID) && act.on && j && typeof j.from === 'string' && j.from !== MYID) {
-    if (!act.reqs.some(r => r.from === j.from)) act.reqs.push({ from: j.from.slice(0, 20), name: cleanName(j.name), rid: String(j.rid || '').slice(0, 20) });
+  if (!j || j.v !== 2) return;
+  if (tp === REQ(MYID) && act.on && act.kp && j.epk && j.iv && j.ct) {
+    const key = await sharedKey(act.kp.privateKey, j.epk), r = await open_(key, j);
+    if (typeof r.from !== 'string' || r.from === MYID) return;
+    if (!act.reqs.some(x => x.from === r.from)) act.reqs.push({ from: r.from.slice(0, 20), name: cleanName(r.name), rid: String(r.rid || '').slice(0, 20), key });
     showJoinReq();
-  } else if (tp === RESP(MYID) && act.pend && j && j.rid === act.pend.rid) {
+  } else if (tp === RESP(MYID) && act.pend && j.iv && j.ct) {
+    let r; try { r = await open_(act.pend.key, j); } catch { return; }
+    if (r.rid !== act.pend.rid) return;
     const pd = act.pend; act.pend = null; clearTimeout(pd.to);
     try { act.c.unsubscribe(RESP(MYID)); } catch {}
-    if (j.ok && j.dest && Array.isArray(j.dest.pos) && Number.isFinite(+j.dest.pos[0]) && Number.isFinite(+j.dest.pos[1])) {
-      const d = { name: cleanName(j.dest.name).slice(0, 60) || 'Kohde', sub: String(j.dest.sub || '').slice(0, 80), pos: [+j.dest.pos[0], +j.dest.pos[1]] };
+    if (r.ok && r.dest && Array.isArray(r.dest.pos) && Number.isFinite(+r.dest.pos[0]) && Number.isFinite(+r.dest.pos[1])) {
+      const d = { name: cleanName(r.dest.name).slice(0, 60) || 'Kohde', sub: String(r.dest.sub || '').slice(0, 80), pos: [+r.dest.pos[0], +r.dest.pos[1]] };
       say(`${pd.name} hyväksyi pyyntösi.`, 'alert');
       if (nav) toast(`${pd.name} hyväksyi. Määränpää: ${d.name}`, 5000);
       else { toast(`${pd.name} hyväksyi. Reitti samaan määränpäähän: ${d.name}`, 4000); closeSearchPanel(); planTo(d); }
@@ -3529,13 +3544,12 @@ function showJoinReq() {
   el.hidden = false;
   try { navigator.vibrate?.(60); } catch {}
   say(`${r.name} haluaisi liittyä matkallesi.`, 'alert');
-  const answer = ok => {
-    act.reqs.shift();
-    const body = { rid: r.rid, ok, from: MYID, name: profName() };
+  const answer = async ok => {
+    act.reqs.shift(); showJoinReq();
+    const body = { rid: r.rid, ok, name: profName() };
     if (ok && dest) body.dest = { name: dest.name, sub: dest.sub || '', pos: dest.pos };
-    act.c?.publish(RESP(r.from), JSON.stringify(body), { qos: 1 });
+    try { act.c?.publish(RESP(r.from), JSON.stringify({ v: 2, ...(await seal(r.key, body)) }), { qos: 1 }); } catch {}
     toast(ok ? `${r.name} sai määränpään.` : 'Pyyntö hylätty.', 2500);
-    showJoinReq();
   };
   $('jrOk').onclick = e => { e.stopPropagation(); answer(true); };
   $('jrNo').onclick = e => { e.stopPropagation(); answer(false); };
@@ -3544,22 +3558,25 @@ async function actList(box) {
   box.innerHTML = '<div class="spr"><span class="ic"></span><div><small>Haetaan ajossa olevia…</small></div></div>';
   const out = new Map();
   let c; try { c = await actConn(); } catch { box.innerHTML = '<div class="spr"><span class="ic"></span><div><small>Yhteyttä ei saatu.</small></div></div>'; return; }
-  const h = (tp, msg) => { if (!tp.startsWith('ajoar/v1/act/')) return; const id = tp.split('/').pop(); let j = null; try { j = JSON.parse(msg.toString() || 'null'); } catch {} if (id !== MYID && j && Date.now() - (+j.t || 0) < 90000) out.set(id, cleanName(j.name)); else out.delete(id); };
+  const h = (tp, msg) => { if (!tp.startsWith('ajoar/v1/act/')) return; const id = tp.split('/').pop(); let j = null; try { j = JSON.parse(msg.toString() || 'null'); } catch {} if (id !== MYID && j && typeof j.pk === 'string' && Date.now() - (+j.t || 0) < 90000) out.set(id, { name: cleanName(j.name), pk: j.pk }); else out.delete(id); };
   c.on('message', h); c.subscribe('ajoar/v1/act/+', { qos: 1 });
   await new Promise(r => setTimeout(r, 2200));
-  try { c.unsubscribe('ajoar/v1/act/+'); } catch {} c.off?.('message', h) || c.removeListener?.('message', h);
+  try { c.unsubscribe('ajoar/v1/act/+'); } catch {} try { c.removeListener('message', h); } catch {}
   if (!document.body.contains(box)) return;
   const list = [...out.entries()];
-  box.innerHTML = list.length ? list.map(([id, n]) => `<button class="spr" data-ad="${esc(id)}">${IC.car}<div><b>${esc(n)}</b><small>ajossa nyt · pyydä liittymään</small></div></button>`).join('') : '<div class="spr"><span class="ic"></span><div><small>Ei näkyviä ajajia juuri nyt.</small></div></div>';
+  box.innerHTML = list.length ? list.map(([id, x]) => `<button class="spr" data-ad="${esc(id)}">${IC.car}<div><b>${esc(x.name)}</b><small>ajossa nyt · pyydä liittymään</small></div></button>`).join('') : '<div class="spr"><span class="ic"></span><div><small>Ei näkyviä ajajia juuri nyt.</small></div></div>';
   box.querySelectorAll('[data-ad]').forEach(b => b.onclick = () => actRequest(b.dataset.ad, out.get(b.dataset.ad)));
 }
-async function actRequest(id, name) {
+async function actRequest(id, drv) {
   if (act.pend) { toast('Odota edellisen pyynnön vastausta.'); return; }
+  if (!crypto?.subtle) { toast('Selain ei tue salausta.'); return; }
+  const name = drv.name;
   try {
-    const c = await actConn(), rid = Math.random().toString(36).slice(2, 10);
-    act.pend = { id, name, rid, to: setTimeout(() => { if (act.pend?.rid === rid) { act.pend = null; toast(`${name} ei vastannut pyyntöön.`, 3500); } }, 120000) };
+    const c = await actConn(), rid = b64(crypto.getRandomValues(new Uint8Array(9)));
+    const kp = await genKp(), key = await sharedKey(kp.privateKey, drv.pk), epk = await expPk(kp);
+    act.pend = { id, name, rid, key, to: setTimeout(() => { if (act.pend?.rid === rid) { act.pend = null; toast(`${name} ei vastannut pyyntöön.`, 3500); } }, 120000) };
     c.subscribe(RESP(MYID), { qos: 1 });
-    c.publish(REQ(id), JSON.stringify({ from: MYID, name: profName(), rid }), { qos: 1 });
+    c.publish(REQ(id), JSON.stringify({ v: 2, epk, ...(await seal(key, { from: MYID, name: profName(), rid })) }), { qos: 1 });
     closeSearchPanel(); $('q').blur();
     toast(`Pyyntö lähetetty: ${name}. Odotetaan vastausta…`, 4000);
   } catch { act.pend = null; toast('Pyyntöä ei saatu lähetettyä.'); }
