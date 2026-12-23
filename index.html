@@ -1416,14 +1416,18 @@ let lastKey = '';
 function setEtaS(t, sub) { const e = $('etaS'); e.hidden = !t; e.innerHTML = t ? (sub && sub !== 'ghost' ? `${esc(t)}<small>${esc(sub)}</small>` : esc(t)) : ''; }
 // Nopeusmittarin "lämpötila": alle rajoituksen sininen, rajoitus...+5 km/h vihreä, siitä yli punainen, liukuvasti
 const mixC = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * clamp(f, 0, 1)));
+let spdColMode = +(localStorage.getItem('ajoar-spdcol') || 0) || 0;
 function speedTemp() {
   const el = $('spd'), sg = $('spdL');
   const L = route?.limitAt?.(nav?.pd ?? nav?.progress ?? 0) || (nav?.mp && mp?.room?.rules.limit) || null;
   if (!L || !me) { el.style.removeProperty('background'); sg.hidden = true; return; }
-  const v = kmh(me.speed), B = [40, 110, 230], G = [30, 170, 90], R = [225, 40, 50];
-  const c = v <= L - 15 ? B : v <= L ? mixC(B, G, (v - (L - 15)) / 15) : v <= L + 5 ? G : mixC(G, R, (v - (L + 5)) / 7);
-  el.style.setProperty('background', `rgba(${c.join(',')},.72)`, 'important');
   sg.hidden = false; sg.textContent = L;
+  if (spdColMode === 2) { el.style.removeProperty('background'); return; }
+  // 0 = normaali (alle: sininen, rajoitus: vihreä, yli: punainen), 1 = käännetty (alle: punainen, rajoitus: keltainen, yli: vihreä)
+  const v = kmh(me.speed), inv = spdColMode === 1;
+  const LO = inv ? [225, 40, 50] : [40, 110, 230], MID = inv ? [230, 180, 20] : [30, 170, 90], HI = inv ? [30, 170, 90] : [225, 40, 50];
+  const c = v <= L - 15 ? LO : v <= L ? mixC(LO, MID, (v - (L - 15)) / 15) : v <= L + 5 ? MID : mixC(MID, HI, (v - (L + 5)) / 7);
+  el.style.setProperty('background', `rgba(${c.join(',')},.72)`, 'important');
 }
 function updateHud() {
   $('bDist').textContent = fmtDist(nav.toNext);
@@ -1873,11 +1877,12 @@ function openMenu() {
   // 2) Tekniset asetukset
   B.push(`<div class="mi vm">${I.vol}<div style="flex:1;display:grid;gap:4px;padding:8px 0"><div>Ääniopastus <span class="v" id="vLab" style="margin-left:6px">${VOICE_LABELS[voiceMode]}</span></div><input type="range" id="vSl" min="0" max="2" step="1" value="${voiceMode}" aria-label="Ääniopastus"><div class="vlab"><span>Pois</span><span>Nopeuskamerat</span><span>Kaikki</span></div></div></div>`);
   B.push(`<button class="mi" data-a="zoomSl">${I.zoom}Kartan zoom<span class="v">${nav ? zoomLabel() : 'säädä'}</span></button>`);
+  B.push(`<div class="mi vm" style="display:grid;gap:8px;padding:10px 14px"><div style="display:flex;align-items:center;gap:12px">${IC.chart}Nopeusmittarin taustaväri</div><div class="seg">${['Normaali', 'Käännetty', 'Pois'].map((l, i) => `<button data-a="spc" data-v="${i}" class="${i === spdColMode ? 'on' : ''}">${l}</button>`).join('')}</div></div>`);
   B.push(`<div class="mi">${IC.hist}Kellonaika<div class="seg ntseg">${['12 h (AM/PM)', '24 h'].map((l, i) => `<button data-a="clk" data-v="${i ? 24 : 12}" class="${(i === 0) === clock12 ? 'on' : ''}">${l}</button>`).join('')}</div></div>`);
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v25d · käynnistyskorjaus</div>`);
+  B.push(`<div id="ver2">v26 · nopeuden värivalinta</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -3106,6 +3111,7 @@ const V18 = {
   segs: () => openSegs(),
   wx: () => openWeather(),
   fuel: () => nearestFuel(),
+  spc: b => { spdColMode = +b.dataset.v; try { localStorage.setItem('ajoar-spdcol', spdColMode); } catch {} if (nav) speedTemp(); openMenu(); },
   clk: b => { clock12 = b.dataset.v !== '24'; try { localStorage.setItem('ajoar-clock', clock12 ? '12' : '24'); } catch {} if (nav) updateHud(); openMenu(); },
   nt: b => { nightPref = +b.dataset.v; localStorage.setItem('ajoar-night', nightPref); applyNight(true); openMenu(); },
 };
