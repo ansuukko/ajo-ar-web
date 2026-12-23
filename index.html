@@ -560,6 +560,12 @@ body.searching #dialH,body.searching .grabh{display:none}
 .lim[data-l="0"]{grid-column:span 1;font-size:12px}
 
 body:not(.driving) .maplibregl-ctrl-bottom-right{right:72px}
+
+#joinReq{position:absolute;z-index:25;left:10px;right:10px;top:calc(100px + var(--sat));max-width:520px;margin:0 auto;padding:14px 16px;border-radius:20px;background:rgba(32,34,38,.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:.5px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.5);display:grid;gap:10px;animation:pvIn .3s cubic-bezier(.2,.8,.2,1)}
+#joinReq[hidden]{display:none}
+#joinReq .jrT{font-size:16px}#joinReq .jrB{display:flex;gap:8px}
+#joinReq .jrB button{flex:1;min-height:44px;border-radius:12px;font-weight:600;font-size:16px;background:rgba(255,255,255,.12);color:#fff}
+#joinReq #jrOk{background:#0a84ff}
 </style>
 </head>
 <body>
@@ -609,6 +615,7 @@ body:not(.driving) .maplibregl-ctrl-bottom-right{right:72px}
     </div>
   </div>
 
+  <div id="joinReq" hidden></div>
   <div id="cd" hidden></div>
   <div id="zoomSl" hidden><div class="zt"><span>Kartan zoom</span><b id="zLab"></b></div><div class="zr"><span>−</span><input type="range" id="zSl" aria-label="Kartan zoom"><span>+</span></div><div class="zh">Päästä irti, niin valikko palaa</div></div>
   <div id="menu" hidden><div id="sheet"></div></div>
@@ -914,8 +921,10 @@ function renderSearchPanel() {
   const sp = $('sp'); if ($('q').value.trim()) { sp.hidden = true; return; }
   const rec = loadRecent();
   sp.innerHTML = `${rec.length ? `<div class="sph">Äskeiset</div><div class="spg">${rec.map((r, i) => `<button class="spr" data-rc="${i}">${IC.hist}<div><b>${esc(r.name)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</div></button>`).join('')}</div>` : ''}
+    <div class="sph">Aktiiviset ajajat</div><div class="spg" id="spAct"></div>
     <div class="sph">Lähimmät bensa-asemat</div><div class="spg" id="spFuel"><div class="spr"><span class="ic"></span><div><small>Haetaan lähimpiä asemia…</small></div></div></div>`;
   sp.hidden = false;
+  actList($('spAct'));
   sp.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { const r = rec[+b.dataset.rc]; closeSearchPanel(); $('q').blur(); planTo({ name: r.name, sub: r.sub, pos: r.pos }); });
   if (!me) { $('spFuel').innerHTML = '<div class="spr"><span class="ic"></span><div><small>Odotetaan sijaintia…</small></div></div>'; return; }
   fuelList().then(list => {
@@ -1152,6 +1161,7 @@ async function startNav(warm = false, resume = null) {
   nav.vias = stops.map(x => ({ ...x }));
   if (resume) { Object.assign(nav, { start: resume.start, plannedDuration: resume.planned, track: resume.track || [], dist: resume.dist || 0, vmax: resume.vmax || 0, overT: resume.overT || 0, lim: !!resume.lim, land: !!resume.land, wasWarm: !!resume.wasWarm, camsOk: resume.camsOk || 0, resumed: true, gapFix: true }); nav.lastRec = nav.track.length ? nav.track[nav.track.length - 1][0] : 0; if (resume.lastPos) nav.lastPos = resume.lastPos; }
   document.body.classList.add('driving');
+  setTimeout(() => { try { actStart(); } catch {} }, 1500);
   $('top').hidden = true; $('preview').hidden = true; $('status').hidden = true; $('locate').hidden = true; $('drive').hidden = false;
   map.getSource('ghostTrack')?.setData(emptyLine);
   if (nav.ghost) ghostMarker.setLngLat(nav.ghost.track[0].slice(1, 3)).addTo(map);
@@ -1179,7 +1189,7 @@ function stopNav() {
   $('warm').hidden = true;
   (nav?.ghosts || []).forEach(x => x.marker?.remove()); showCams(null); othersCars = []; map.getSource('cars3d')?.setData(emptyFC); puckEl.style.visibility = ''; $('camChip').hidden = true; $('recB').hidden = true; $('lanes').hidden = true; $('segChip').hidden = true; document.body.classList.remove('lanes'); laneKey = '';
   nav = null; route = null; dest = null; ghostRec = null;
-  try { speechSynthesis.cancel(); } catch {} keepAwake.stop(); navSave.clear();
+  try { speechSynthesis.cancel(); } catch {} keepAwake.stop(); navSave.clear(); try { actStop(); } catch {}
   document.body.classList.remove('driving');
   $('dial').hidden = false; try { renderDial(); } catch {}
   $('drive').hidden = true; $('top').hidden = false; $('locate').hidden = false; $('status').hidden = false; $('result').hidden = true;
@@ -1483,7 +1493,7 @@ const saveHist = h => { memHist = h; try { localStorage.setItem(HK, JSON.stringi
 function finish(manual, claimArrive = false) {
   $('menu').hidden = true;
   if (!nav || nav.done) return;
-  nav.done = true; endShare(); navSave.clear();
+  nav.done = true; endShare(); navSave.clear(); try { actStop(); } catch {}
   const actual = Math.max(1, (Date.now() - nav.start) / 1000), planned = nav.plannedDuration;
   const distance = Math.max(nav.dist, manual ? nav.dist : route.total * .9);
   const res = { id: Date.now(), name: dest.name, sub: dest.sub || '', dest: dest.pos, start: nav.track[0] ? [nav.track[0][1], nav.track[0][2]] : me.pos, date: nav.start, planned, actual, dist: distance, avg: distance / actual, max: nav.vmax, score: Math.round(planned / actual * 1000), track: nav.track, over: nav.overT || 0, lim: !!nav.lim, curves: route?.curves || 0, warm: !!nav.wasWarm, camsOk: nav.camsOk || 0, land: !!nav.land, nightMap: !!nightOn };
@@ -1877,12 +1887,13 @@ function openMenu() {
   // 2) Tekniset asetukset
   B.push(`<div class="mi vm">${I.vol}<div style="flex:1;display:grid;gap:4px;padding:8px 0"><div>Ääniopastus <span class="v" id="vLab" style="margin-left:6px">${VOICE_LABELS[voiceMode]}</span></div><input type="range" id="vSl" min="0" max="2" step="1" value="${voiceMode}" aria-label="Ääniopastus"><div class="vlab"><span>Pois</span><span>Nopeuskamerat</span><span>Kaikki</span></div></div></div>`);
   B.push(`<button class="mi" data-a="zoomSl">${I.zoom}Kartan zoom<span class="v">${nav ? zoomLabel() : 'säädä'}</span></button>`);
+  B.push(`<div class="mi">${IC.group}Näy hakuun ajaessa<div class="seg ntseg"><button data-a="actv" data-v="1" class="${actVisible ? 'on' : ''}">Päällä</button><button data-a="actv" data-v="0" class="${actVisible ? '' : 'on'}">Pois</button></div></div>`);
   B.push(`<div class="mi vm" style="display:grid;gap:8px;padding:10px 14px"><div style="display:flex;align-items:center;gap:12px">${IC.chart}Nopeusmittarin taustaväri</div><div class="seg">${['Normaali', 'Käännetty', 'Pois'].map((l, i) => `<button data-a="spc" data-v="${i}" class="${i === spdColMode ? 'on' : ''}">${l}</button>`).join('')}</div></div>`);
   B.push(`<div class="mi">${IC.hist}Kellonaika<div class="seg ntseg">${['12 h (AM/PM)', '24 h'].map((l, i) => `<button data-a="clk" data-v="${i ? 24 : 12}" class="${(i === 0) === clock12 ? 'on' : ''}">${l}</button>`).join('')}</div></div>`);
   B.push(`<button class="mi" data-a="cmp">${I.cmp}Kompassi<span class="v">${src}${cmpOff ? ` · ${cmpOff > 0 ? '+' : ''}${cmpOff}°` : ''}</span></button>`);
   B.push(`<button class="mi" data-a="prof">${IC.car}Profiili ja auto<span class="v">${esc(profName())}</span></button>`);
   if (!isStandalone()) B.push(`<button class="mi" data-a="inst">${IC.add}Lisää kotiruutuun<span class="v">koko näyttö</span></button>`);
-  B.push(`<div id="ver2">v26 · nopeuden värivalinta</div>`);
+  B.push(`<div id="ver2">v27 · liity toisen matkalle</div>`);
   // 3) Muut
   if (!nav) C.push(`<button class="mi" data-a="hist">${IC.hist}Historia</button>`);
   C.push(`<button class="mi" data-a="diary">${IC.book}Ajopäiväkirja<span class="v">viikko, kuukausi</span></button>`);
@@ -3111,6 +3122,7 @@ const V18 = {
   segs: () => openSegs(),
   wx: () => openWeather(),
   fuel: () => nearestFuel(),
+  actv: b => { actVisible = b.dataset.v === '1'; try { localStorage.setItem('ajoar-actvis', actVisible ? '1' : '0'); } catch {} if (actVisible) actStart(); else actStop(); openMenu(); },
   spc: b => { spdColMode = +b.dataset.v; try { localStorage.setItem('ajoar-spdcol', spdColMode); } catch {} if (nav) speedTemp(); openMenu(); },
   clk: b => { clock12 = b.dataset.v !== '24'; try { localStorage.setItem('ajoar-clock', clock12 ? '12' : '24'); } catch {} if (nav) updateHud(); openMenu(); },
   nt: b => { nightPref = +b.dataset.v; localStorage.setItem('ajoar-night', nightPref); applyNight(true); openMenu(); },
@@ -3463,6 +3475,94 @@ async function tryResumeNav() {
   destMarker.setLngLat(dest.pos).addTo(map); drawRoute(route); showCams(route); drawStopMarkers(stops);
   ['welcome'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
   startNav(false, r);
+}
+
+// ----- Aktiiviset ajajat: haku, liittymispyyntö ja hyväksyntä -----
+// Näkyvyys vain, jos ajaja on sallinut sen asetuksista. Julkaistaan VAIN käyttäjänimi (ei sijaintia, reittiä eikä määränpäätä).
+// Määränpää lähetetään pyytäjälle vasta, kun ajaja hyväksyy pyynnön.
+let actVisible = localStorage.getItem('ajoar-actvis') === '1';
+const act = { c: null, on: false, reqs: [], pend: null, timer: 0 };
+const ACT = id => `ajoar/v1/act/${id}`, REQ = id => `ajoar/v1/req/${id}`, RESP = id => `ajoar/v1/resp/${id}`;
+async function actConn(will) {
+  if (act.c?.connected) return act.c;
+  await loadMqtt();
+  for (const b of BROKERS) { try { act.c = await connectBroker(b, will); act.c.on('message', actMsg); return act.c; } catch {} }
+  throw new Error('ei yhteyttä');
+}
+async function actStart() {
+  if (!actVisible || !nav || nav.mp || act.on) return;
+  act.on = true;
+  try {
+    const c = await actConn({ topic: ACT(MYID), payload: '', qos: 1, retain: true });
+    c.subscribe(REQ(MYID), { qos: 1 });
+    const pub = () => { if (act.on && c.connected) c.publish(ACT(MYID), JSON.stringify({ name: profName(), t: Date.now() }), { qos: 1, retain: true }); };
+    pub(); clearInterval(act.timer); act.timer = setInterval(pub, 30000);
+  } catch { act.on = false; }
+}
+function actStop() {
+  clearInterval(act.timer); act.reqs = []; $('joinReq').hidden = true;
+  if (act.on && act.c?.connected) { act.c.publish(ACT(MYID), '', { qos: 1, retain: true }); try { act.c.unsubscribe(REQ(MYID)); } catch {} }
+  act.on = false;
+  if (!act.pend) setTimeout(() => { if (!act.on && !act.pend) { try { act.c?.end(); } catch {} act.c = null; } }, 800);
+}
+function actMsg(tp, msg) {
+  let j = null; try { j = JSON.parse(msg.toString() || 'null'); } catch {}
+  if (tp === REQ(MYID) && act.on && j && typeof j.from === 'string' && j.from !== MYID) {
+    if (!act.reqs.some(r => r.from === j.from)) act.reqs.push({ from: j.from.slice(0, 20), name: cleanName(j.name), rid: String(j.rid || '').slice(0, 20) });
+    showJoinReq();
+  } else if (tp === RESP(MYID) && act.pend && j && j.rid === act.pend.rid) {
+    const pd = act.pend; act.pend = null; clearTimeout(pd.to);
+    try { act.c.unsubscribe(RESP(MYID)); } catch {}
+    if (j.ok && j.dest && Array.isArray(j.dest.pos) && Number.isFinite(+j.dest.pos[0]) && Number.isFinite(+j.dest.pos[1])) {
+      const d = { name: cleanName(j.dest.name).slice(0, 60) || 'Kohde', sub: String(j.dest.sub || '').slice(0, 80), pos: [+j.dest.pos[0], +j.dest.pos[1]] };
+      say(`${pd.name} hyväksyi pyyntösi.`, 'alert');
+      if (nav) toast(`${pd.name} hyväksyi. Määränpää: ${d.name}`, 5000);
+      else { toast(`${pd.name} hyväksyi. Reitti samaan määränpäähän: ${d.name}`, 4000); closeSearchPanel(); planTo(d); }
+    } else toast(`${pd.name} hylkäsi pyynnön.`, 3500);
+    if (!act.on) setTimeout(() => { try { act.c?.end(); } catch {} act.c = null; }, 800);
+  }
+}
+function showJoinReq() {
+  const r = act.reqs[0], el = $('joinReq');
+  if (!r) { el.hidden = true; return; }
+  el.innerHTML = `<div class="jrT"><b>${esc(r.name)}</b> haluaisi liittyä matkallesi</div><div class="jrB"><button id="jrNo">Hylkää</button><button id="jrOk">Hyväksy</button></div>`;
+  el.hidden = false;
+  try { navigator.vibrate?.(60); } catch {}
+  say(`${r.name} haluaisi liittyä matkallesi.`, 'alert');
+  const answer = ok => {
+    act.reqs.shift();
+    const body = { rid: r.rid, ok, from: MYID, name: profName() };
+    if (ok && dest) body.dest = { name: dest.name, sub: dest.sub || '', pos: dest.pos };
+    act.c?.publish(RESP(r.from), JSON.stringify(body), { qos: 1 });
+    toast(ok ? `${r.name} sai määränpään.` : 'Pyyntö hylätty.', 2500);
+    showJoinReq();
+  };
+  $('jrOk').onclick = e => { e.stopPropagation(); answer(true); };
+  $('jrNo').onclick = e => { e.stopPropagation(); answer(false); };
+}
+async function actList(box) {
+  box.innerHTML = '<div class="spr"><span class="ic"></span><div><small>Haetaan ajossa olevia…</small></div></div>';
+  const out = new Map();
+  let c; try { c = await actConn(); } catch { box.innerHTML = '<div class="spr"><span class="ic"></span><div><small>Yhteyttä ei saatu.</small></div></div>'; return; }
+  const h = (tp, msg) => { if (!tp.startsWith('ajoar/v1/act/')) return; const id = tp.split('/').pop(); let j = null; try { j = JSON.parse(msg.toString() || 'null'); } catch {} if (id !== MYID && j && Date.now() - (+j.t || 0) < 90000) out.set(id, cleanName(j.name)); else out.delete(id); };
+  c.on('message', h); c.subscribe('ajoar/v1/act/+', { qos: 1 });
+  await new Promise(r => setTimeout(r, 2200));
+  try { c.unsubscribe('ajoar/v1/act/+'); } catch {} c.off?.('message', h) || c.removeListener?.('message', h);
+  if (!document.body.contains(box)) return;
+  const list = [...out.entries()];
+  box.innerHTML = list.length ? list.map(([id, n]) => `<button class="spr" data-ad="${esc(id)}">${IC.car}<div><b>${esc(n)}</b><small>ajossa nyt · pyydä liittymään</small></div></button>`).join('') : '<div class="spr"><span class="ic"></span><div><small>Ei näkyviä ajajia juuri nyt.</small></div></div>';
+  box.querySelectorAll('[data-ad]').forEach(b => b.onclick = () => actRequest(b.dataset.ad, out.get(b.dataset.ad)));
+}
+async function actRequest(id, name) {
+  if (act.pend) { toast('Odota edellisen pyynnön vastausta.'); return; }
+  try {
+    const c = await actConn(), rid = Math.random().toString(36).slice(2, 10);
+    act.pend = { id, name, rid, to: setTimeout(() => { if (act.pend?.rid === rid) { act.pend = null; toast(`${name} ei vastannut pyyntöön.`, 3500); } }, 120000) };
+    c.subscribe(RESP(MYID), { qos: 1 });
+    c.publish(REQ(id), JSON.stringify({ from: MYID, name: profName(), rid }), { qos: 1 });
+    closeSearchPanel(); $('q').blur();
+    toast(`Pyyntö lähetetty: ${name}. Odotetaan vastausta…`, 4000);
+  } catch { act.pend = null; toast('Pyyntöä ei saatu lähetettyä.'); }
 }
 // Kutsulinkki ?ryhma=KOODI avaa liittymisen
 if (QS.get('ryhma')) setTimeout(mpMenuSheet, 600);
